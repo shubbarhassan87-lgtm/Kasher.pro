@@ -310,6 +310,12 @@
         }
 
         .input-field:focus { border-color: #007aff; background: #ffffff; }
+        .input-field[readonly] {
+            background: #e9ecef;
+            color: #495057;
+            cursor: not-allowed;
+            border-color: #ced4da;
+        }
 
         .btn-scan {
             background: #af52de;
@@ -575,11 +581,11 @@
                 </div>
                 
                 <h2 id="auth-title" style="font-size: 16px; color: #1c1c1e; margin-top: 4px;">تسجيل الدخول للنظام</h2>
-                <p id="auth-subtitle" style="font-size: 12px; color: #8e8e93;">اختر حساب المالك أو أدخل رمز الموظف</p>
+                <p id="auth-subtitle" style="font-size: 12px; color: #8e8e93;">اختر حساب المالك أو أدخل رمز الموظف / أمين المخزن</p>
                 
                 <div class="input-group" id="owner-login-fields" style="text-align: right;">
                     <label>البريد الإلكتروني / رمز الدخول</label>
-                    <input type="text" id="auth-email" class="input-field" placeholder="example@gmail.com أو رمز الموظف PIN">
+                    <input type="text" id="auth-email" class="input-field" placeholder="example@gmail.com أو رمز PIN">
                 </div>
 
                 <div class="input-group" id="pass-login-field" style="text-align: right;">
@@ -615,44 +621,44 @@
 
         <div id="main-screen">
             <main class="grid-container">
-                <div class="square-card card-sales" onclick="openScreen('sales')">
+                <div class="square-card card-sales" id="card-sales-btn" onclick="openScreen('sales')">
                     <i class="fa-solid fa-cart-shopping"></i>
                     <span>المبيعات</span>
                 </div>
 
-                <div class="square-card card-purchases" onclick="openScreen('purchases')">
+                <div class="square-card card-purchases" id="card-purchases-btn" onclick="openScreen('purchases')">
                     <i class="fa-solid fa-box-open"></i>
                     <span>المشتريات</span>
                 </div>
 
-                <div class="square-card card-inventory" onclick="openInventoryScreen()">
+                <div class="square-card card-inventory" id="card-inventory-btn" onclick="openInventoryScreen()">
                     <div class="card-badge-count" id="home-low-stock-badge">0</div>
                     <i class="fa-solid fa-warehouse"></i>
                     <span>المخزن والباركود</span>
                 </div>
 
-                <div class="square-card card-needs" onclick="openNeedsScreen()">
+                <div class="square-card card-needs" id="card-needs-btn" onclick="openNeedsScreen()">
                     <div class="card-badge-count" id="home-needs-badge" style="background:#ff2d55;">0</div>
                     <i class="fa-solid fa-clipboard-list"></i>
                     <span>الاحتياجات وحركة البيع</span>
                 </div>
 
-                <div class="square-card card-invoices" onclick="openInvoicesScreen()">
+                <div class="square-card card-invoices" id="card-invoices-btn" onclick="openInvoicesScreen()">
                     <i class="fa-solid fa-file-invoice-dollar"></i>
                     <span>سجل الفواتير</span>
                 </div>
 
-                <div class="square-card card-accounts" onclick="openAccountsScreen()">
+                <div class="square-card card-accounts" id="card-accounts-btn" onclick="openAccountsScreen()">
                     <i class="fa-solid fa-wallet"></i>
                     <span>الحسابات والمصاريف</span>
                 </div>
 
-                <div class="square-card card-reports" onclick="openReportsScreen()">
+                <div class="square-card card-reports" id="card-reports-btn" onclick="openReportsScreen()">
                     <i class="fa-solid fa-chart-line" style="font-size:32px; margin-bottom:0;"></i>
                     <span style="font-size:14px; font-weight:800;">التقارير وتحليلات الأداء ونصائح الشهر</span>
                 </div>
 
-                <div class="square-card card-settings" onclick="openSettingsScreen()">
+                <div class="square-card card-settings" id="card-settings-btn" onclick="openSettingsScreen()">
                     <i class="fa-solid fa-gear" style="font-size:32px; margin-bottom:0;"></i>
                     <span style="font-size:14px; font-weight:800;">الإعدادات والنظام</span>
                 </div>
@@ -662,7 +668,12 @@
         <div id="action-screen">
             <div class="laptop-split-layout">
                 <div class="form-card">
-                    <h3 style="font-size: 16px; color: #007aff;"><i class="fa-solid fa-cart-plus"></i> إضافة المواد للفاتورة</h3>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <h3 style="font-size: 16px; color: #007aff;"><i class="fa-solid fa-cart-plus"></i> إضافة المواد للفاتورة</h3>
+                        <span id="price-lock-notice" style="font-size:11px; background:#fef3c7; color:#b45309; padding:4px 8px; border-radius:8px; font-weight:bold;">
+                            <i class="fa-solid fa-lock"></i> السعر مقفل بعد الإدخال
+                        </span>
+                    </div>
                     
                     <div class="input-group" id="quick-items-section" style="display:none;">
                         <label><i class="fa-solid fa-bolt" style="color:#f59e0b;"></i> المواد السريعة الأكثر مبيعاً (انقر للإضافة):</label>
@@ -727,13 +738,16 @@
                     </div>
 
                     <button class="btn-add" id="add-btn" onclick="addItemToCart()">
-                        <i class="fa-solid fa-plus"></i> إضافة مادة للقائمة
+                        <i class="fa-solid fa-plus"></i> إضافة مادة للقائمة (تثبيت السعر)
                     </button>
                 </div>
 
                 <div style="display:flex; flex-direction:column; gap:14px;">
                     <div class="cart-card">
-                        <h4 style="font-size: 15px; color: #1c1c1e;"><i class="fa-solid fa-list-check" style="color:#007aff;"></i> مواد الفاتورة الحالية</h4>
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <h4 style="font-size: 15px; color: #1c1c1e;"><i class="fa-solid fa-list-check" style="color:#007aff;"></i> مواد الفاتورة الحالية</h4>
+                            <span style="font-size:11px; color:#8e8e93;"><i class="fa-solid fa-shield-halved"></i> الأسعار مثبتة</span>
+                        </div>
                         <div style="overflow-x: auto; max-height: 250px;">
                             <table class="cart-table">
                                 <thead>
@@ -741,7 +755,7 @@
                                         <th>ت</th>
                                         <th>اسم المادة</th>
                                         <th>العدد</th>
-                                        <th>السعر</th>
+                                        <th>السعر (مقفل)</th>
                                         <th>الإجمالي</th>
                                         <th>حذف</th>
                                     </tr>
@@ -754,7 +768,7 @@
                     </div>
 
                     <div class="summary-card">
-                        <div class="row-prices">
+                        <div class="row-prices" id="discount-tax-row">
                             <div class="input-group">
                                 <label>خصم مبلغ</label>
                                 <input type="number" id="discount-input" class="input-field" placeholder="0.00" oninput="calculateTotals()">
@@ -969,6 +983,18 @@
                 </div>
             </div>
 
+            <!-- إرسال تقرير المبيعات نهاية اليوم إلى بوت تيليجرام -->
+            <div class="reports-card" style="border: 2px solid #0088cc; background: linear-gradient(135deg, #f0f9ff, #ffffff);">
+                <h3 style="font-size: 16px; color: #0077b6;"><i class="fa-brands fa-telegram" style="color:#0088cc;"></i> رفع مبيعات نهاية اليوم إلى بوت تيليجرام</h3>
+                <p style="font-size: 12px; color: #555; line-height: 1.5;">
+                    يرسل ملخص مبيعات اليوم (الكاش والآجل والمسترجع) وعدد الفواتير مباشرة إلى محادثة أو قناة البوت المحددة في الإعدادات.
+                </p>
+                <div id="telegram-last-status" style="font-size:12px; color:#0077b6; font-weight:bold;"></div>
+                <button class="btn-save" style="background:#0088cc; box-shadow: 0 4px 12px rgba(0,136,204,0.25);" onclick="sendEndOfDaySalesToTelegram()">
+                    <i class="fa-solid fa-paper-plane"></i> إرسال تقرير مبيعات اليوم الآن إلى تيليجرام
+                </button>
+            </div>
+
             <!-- قسم المستشار المالي وتحليل الأداء ونصائح الشهر -->
             <div class="reports-card" style="border: 2px solid #34c759; background: linear-gradient(135deg, #f3fcf4, #ffffff);">
                 <h3 style="font-size: 16px; color: #248a3d;"><i class="fa-solid fa-brain" style="color:#34c759;"></i> المستشار المالي الذكي وتحليلات الشهر</h3>
@@ -1036,6 +1062,31 @@
                 </p>
             </div>
 
+            <!-- إعدادات بوت تيليجرام لرفع تقارير نهاية اليوم -->
+            <div class="settings-card" style="border:1px solid #0088cc; background:linear-gradient(135deg, #f0f9ff, #ffffff);">
+                <h3 style="font-size: 16px; color: #0077b6;"><i class="fa-brands fa-telegram" style="color:#0088cc;"></i> إعدادات بوت تيليجرام (تقارير نهاية اليوم)</h3>
+                <div class="input-group">
+                    <label>توكن البوت (Bot Token)</label>
+                    <input type="text" id="tg-bot-token" class="input-field" placeholder="123456789:ABCdefGHIjklMNOpqrSTUvwxYZ">
+                </div>
+                <div class="input-group">
+                    <label>معرف المحادثة أو القناة (Chat ID)</label>
+                    <input type="text" id="tg-chat-id" class="input-field" placeholder="-1001234567890 أو معرف الحساب">
+                </div>
+                <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:#1c1c1e; cursor:pointer;">
+                    <input type="checkbox" id="tg-auto-eod">
+                    <span>إرسال تقرير المبيعات تلقائياً عند تسجيل الخروج نهاية اليوم</span>
+                </label>
+                <div style="display:flex; gap:10px; margin-top:4px;">
+                    <button class="btn-save" style="background:#0088cc; font-size:13px; flex:1;" onclick="saveTelegramSettings()">
+                        <i class="fa-solid fa-floppy-disk"></i> حفظ إعدادات تيليجرام
+                    </button>
+                    <button class="btn-save" style="background:#248a3d; font-size:13px; flex:1;" onclick="sendEndOfDaySalesToTelegram()">
+                        <i class="fa-solid fa-paper-plane"></i> إرسال تجريبي
+                    </button>
+                </div>
+            </div>
+
             <div class="settings-card" style="border:1px solid #e5e5ea;">
                 <h3 style="font-size: 16px; color: #007aff;"><i class="fa-solid fa-database"></i> النسخ الاحتياطي ومزامنة السحاب</h3>
                 <div style="display:flex; gap:10px;">
@@ -1095,12 +1146,16 @@
 
             <div class="settings-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                    <h3 style="font-size: 15px; color: #1c1c1e;"><i class="fa-solid fa-id-card" style="color:#007aff;"></i> حسابات الموظفين (الكاشير)</h3>
+                    <h3 style="font-size: 15px; color: #1c1c1e;"><i class="fa-solid fa-id-card" style="color:#007aff;"></i> حسابات الموظفين وأمناء المخزن</h3>
                     <button onclick="openAddStaffModal()" style="background:#34c759; color:#fff; border:none; padding:9px 12px; border-radius:12px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">
-                        <i class="fa-solid fa-user-plus"></i> إضافة موظف
+                        <i class="fa-solid fa-user-plus"></i> إضافة حساب
                     </button>
                 </div>
-                <p style="font-size:12px; color:#8e8e93; margin-top:2px;">الموظف (الكاشير) يملك صلاحيات مبيعات فقط، بينما المالك يملك صلاحيات الإدارة والتقارير والأرباح كاملة.</p>
+                <p style="font-size:12px; color:#8e8e93; margin-top:2px;">
+                    • <b>أمين المخزن:</b> يدخل مشتريات ومبيعات فقط، ولا يمكنه تعديل السعر بعد الإدخال.<br>
+                    • <b>الكاشير:</b> مبيعات فقط.<br>
+                    • <b>المالك:</b> صلاحيات كاملة.
+                </p>
                 <div id="staff-list" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px;"></div>
             </div>
         </div>
@@ -1122,11 +1177,18 @@
 
         let cashBalance = 0;
         let currentCart = [];
-        let loggedUserRole = 'owner';
+        let loggedUserRole = 'owner'; // 'owner' | 'warehouse' | 'staff'
         let loggedUserName = 'المالك الرئيسي';
 
         let firebaseConfigUrl = '';
         let firebaseApp = null;
+
+        let telegramConfig = {
+            botToken: '',
+            chatId: '',
+            autoEod: false,
+            lastSent: ''
+        };
 
         let lastScannedCode = "";
         let lastScanTime = 0;
@@ -1141,7 +1203,8 @@
         };
 
         let staffMembers = [
-            { id: 1, name: 'الكاشير الأول', role: 'كاشير مبيعات', pin: '1234' }
+            { id: 1, name: 'الكاشير الأول', role: 'كاشير مبيعات', accessType: 'staff', pin: '1234' },
+            { id: 2, name: 'أمين المخزن', role: 'أمين مخزن (مبيعات ومشتريات فقط)', accessType: 'warehouse', pin: '2222' }
         ];
 
         let inventory = [
@@ -1207,6 +1270,7 @@
             localStorage.setItem('pos_store', JSON.stringify(storeData));
             localStorage.setItem('pos_staff', JSON.stringify(staffMembers));
             localStorage.setItem('pos_fb_url', firebaseConfigUrl);
+            localStorage.setItem('pos_telegram', JSON.stringify(telegramConfig));
 
             updateInventoryDatalist();
             updateHomeBadges();
@@ -1231,6 +1295,7 @@
             if (localStorage.getItem('pos_cash')) cashBalance = parseFloat(localStorage.getItem('pos_cash'));
             if (localStorage.getItem('pos_store')) storeData = JSON.parse(localStorage.getItem('pos_store'));
             if (localStorage.getItem('pos_staff')) staffMembers = JSON.parse(localStorage.getItem('pos_staff'));
+            if (localStorage.getItem('pos_telegram')) telegramConfig = JSON.parse(localStorage.getItem('pos_telegram'));
             if (localStorage.getItem('pos_fb_url')) {
                 firebaseConfigUrl = localStorage.getItem('pos_fb_url');
                 document.getElementById('fb-db-url').value = firebaseConfigUrl;
@@ -1240,7 +1305,86 @@
             updateHomeBadges();
         }
 
-        // دالة رفع شعار المحل من هاتف المستخدم وتحويله إلى Base64
+        function saveTelegramSettings() {
+            telegramConfig.botToken = document.getElementById('tg-bot-token').value.trim();
+            telegramConfig.chatId = document.getElementById('tg-chat-id').value.trim();
+            telegramConfig.autoEod = document.getElementById('tg-auto-eod').checked;
+            saveDataToStorage();
+            logActivity('إعدادات تيليجرام', 'تم تحديث إعدادات بوت تيليجرام لتقارير نهاية اليوم');
+            alert('تم حفظ إعدادات بوت تيليجرام بنجاح!');
+        }
+
+        function buildEndOfDaySalesMessage() {
+            const todayStr = new Date().toISOString().split('T')[0];
+            const todaySalesInvoices = invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return' && i.date.startsWith(todayStr));
+            const todayReturnInvoices = invoicesList.filter(i => i.type === 'sales' && i.payType === 'return' && i.date.startsWith(todayStr));
+
+            const cashSales = todaySalesInvoices.filter(i => i.payType === 'cash').reduce((s, i) => s + i.amount, 0);
+            const creditSales = todaySalesInvoices.filter(i => i.payType === 'credit').reduce((s, i) => s + i.amount, 0);
+            const totalSales = cashSales + creditSales;
+            const totalReturns = todayReturnInvoices.reduce((s, i) => s + i.amount, 0);
+            const netSales = totalSales - totalReturns;
+
+            return (
+                `📊 *تقرير مبيعات نهاية اليوم - ${storeData.name}*\n` +
+                `📅 التاريخ: *${todayStr}*\n` +
+                `👤 المُرسل: *${loggedUserName}*\n` +
+                `────────────────────\n` +
+                `🧾 عدد فواتير البيع: *${todaySalesInvoices.length}*\n` +
+                `💵 مبيعات كاش: *${cashSales.toLocaleString()} د.ع*\n` +
+                `🕒 مبيعات آجل: *${creditSales.toLocaleString()} د.ع*\n` +
+                `↩️ المرتجعات: *${totalReturns.toLocaleString()} د.ع*\n` +
+                `✅ *صافي مبيعات اليوم: ${netSales.toLocaleString()} د.ع*`
+            );
+        }
+
+        async function sendEndOfDaySalesToTelegram() {
+            const token = (document.getElementById('tg-bot-token')?.value || telegramConfig.botToken || '').trim();
+            const chatId = (document.getElementById('tg-chat-id')?.value || telegramConfig.chatId || '').trim();
+            const statusEl = document.getElementById('telegram-last-status');
+
+            if (!token || !chatId) {
+                alert('يرجى إدخال (Bot Token) و (Chat ID) أولاً من قسم الإعدادات.');
+                return;
+            }
+
+            telegramConfig.botToken = token;
+            telegramConfig.chatId = chatId;
+            saveDataToStorage();
+
+            const messageText = buildEndOfDaySalesMessage();
+            const endpoint = `https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`;
+
+            try {
+                const resp = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: chatId,
+                        text: messageText,
+                        parse_mode: 'Markdown'
+                    })
+                });
+                const data = await resp.json();
+
+                if (resp.ok && data.ok) {
+                    const nowStamp = getFormattedTodayDate();
+                    telegramConfig.lastSent = nowStamp;
+                    saveDataToStorage();
+                    logActivity('تقرير تيليجرام', 'تم رفع تقرير مبيعات نهاية اليوم إلى بوت تيليجرام بنجاح');
+                    if (statusEl) statusEl.innerText = `✓ تم الإرسال بنجاح في: ${nowStamp}`;
+                    alert('تم إرسال تقرير مبيعات نهاية اليوم إلى بوت تيليجرام بنجاح!');
+                } else {
+                    const errMsg = data.description || 'تعذر الإرسال من تيليجرام';
+                    if (statusEl) statusEl.innerText = `⚠️ فشل الإرسال: ${errMsg}`;
+                    alert(`تعذر إرسال التقرير إلى تيليجرام:\n${errMsg}`);
+                }
+            } catch (err) {
+                if (statusEl) statusEl.innerText = '⚠️ تعذر الاتصال المباشر بـ Telegram API (قد يلزم تشغيله عبر خادم/بروكسي يدعم CORS)';
+                alert('تعذر إرسال الطلب مباشرة من المتصفح بسبب قيود الشبكة أو CORS.\nتأكد من صحة التوكن والـ Chat ID، أو اربط الإرسال عبر خادم/Webhook وسيط.');
+            }
+        }
+
         function handleLogoUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -1303,6 +1447,12 @@
             document.getElementById('set-store-address').value = storeData.address;
             document.getElementById('set-store-phone').value = storeData.phone;
             document.getElementById('set-store-notes').value = storeData.notes;
+            if (document.getElementById('tg-bot-token')) document.getElementById('tg-bot-token').value = telegramConfig.botToken || '';
+            if (document.getElementById('tg-chat-id')) document.getElementById('tg-chat-id').value = telegramConfig.chatId || '';
+            if (document.getElementById('tg-auto-eod')) document.getElementById('tg-auto-eod').checked = Boolean(telegramConfig.autoEod);
+            if (telegramConfig.lastSent && document.getElementById('telegram-last-status')) {
+                document.getElementById('telegram-last-status').innerText = `آخر إرسال ناجح: ${telegramConfig.lastSent}`;
+            }
             renderLogoPreview();
             checkAuthStatus();
         };
@@ -1324,7 +1474,7 @@
         }
 
         function exportBackupJSON() {
-            const dataObj = { inventory, invoicesList, customersDebt, suppliersDebt, expensesList, activitiesLog, cashReconciliations, cashBalance, storeData, staffMembers };
+            const dataObj = { inventory, invoicesList, customersDebt, suppliersDebt, expensesList, activitiesLog, cashReconciliations, cashBalance, storeData, staffMembers, telegramConfig };
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dataObj, null, 2));
             const downloadAnchor = document.createElement('a');
             downloadAnchor.setAttribute("href", dataStr);
@@ -1368,6 +1518,7 @@
                     if (importedData.cashBalance !== undefined) cashBalance = importedData.cashBalance;
                     if (importedData.storeData) storeData = importedData.storeData;
                     if (importedData.staffMembers) staffMembers = importedData.staffMembers;
+                    if (importedData.telegramConfig) telegramConfig = importedData.telegramConfig;
 
                     saveDataToStorage();
                     alert('تم استرجاع كافة البيانات بنجاح!');
@@ -1419,7 +1570,7 @@
                 return;
             }
 
-            let existingCartItem = currentCart.find(i => i.name.toLowerCase() === item.name.toLowerCase());
+            let existingCartItem = currentCart.find(i => i.name.toLowerCase() === item.name.toLowerCase() && i.priceLocked);
             if (existingCartItem) {
                 existingCartItem.qty += 1;
                 existingCartItem.total = existingCartItem.qty * existingCartItem.price;
@@ -1432,7 +1583,8 @@
                     cost: item.cost,
                     sell: item.sell,
                     price: item.sell,
-                    total: item.sell
+                    total: item.sell,
+                    priceLocked: true
                 });
             }
 
@@ -1448,6 +1600,15 @@
             } catch(e) {}
         }
 
+        function setPriceInputsLockState(locked) {
+            const costInp = document.getElementById('cost-price-input');
+            const sellInp = document.getElementById('sell-price-input');
+            const dozenInp = document.getElementById('dozen-cost-input');
+            if (costInp) costInp.readOnly = locked;
+            if (sellInp) sellInp.readOnly = locked;
+            if (dozenInp) dozenInp.readOnly = locked;
+        }
+
         function autoFillFromName() {
             const inputVal = document.getElementById('item-name-input').value.trim();
             const hint = document.getElementById('stock-hint');
@@ -1456,10 +1617,11 @@
 
             if (!inputVal) { 
                 hint.innerText = ''; 
+                setPriceInputsLockState(false);
                 return; 
             }
 
-            const matchedItems = inventory.filter(i => i.name && i.name.toString().trim().toLowerCase().startsWith(inputVal.toLowerCase()) || i.name.toLowerCase().includes(inputVal.toLowerCase()));
+            const matchedItems = inventory.filter(i => i.name && (i.name.toString().trim().toLowerCase().startsWith(inputVal.toLowerCase()) || i.name.toLowerCase().includes(inputVal.toLowerCase())));
 
             if (matchedItems.length > 0 && suggestionsDiv) {
                 matchedItems.forEach(match => {
@@ -1479,6 +1641,9 @@
                 if(document.getElementById('dozen-cost-input')) {
                     document.getElementById('dozen-cost-input').value = (item.cost * 12).toFixed(0);
                 }
+
+                // لأمين المخزن: السعر مقفل ولا يمكن تعديله؛ ولباقي المستخدمين يتم قفل السعر بمجرد إضافته أو لأمين المخزن دائماً
+                setPriceInputsLockState(loggedUserRole === 'warehouse');
                 
                 if (currentMode === 'purchases') {
                     let qtyField = document.getElementById('qty-input');
@@ -1499,6 +1664,7 @@
                 }
             } else {
                 hint.innerText = '';
+                setPriceInputsLockState(false);
             }
         }
 
@@ -1524,6 +1690,7 @@
                 if(document.getElementById('dozen-cost-input')) {
                     document.getElementById('dozen-cost-input').value = (item.cost * 12).toFixed(0);
                 }
+                setPriceInputsLockState(loggedUserRole === 'warehouse');
 
                 let existingInCart = currentCart.find(c => c.name.toLowerCase() === item.name.toLowerCase());
                 if (existingInCart) {
@@ -1538,6 +1705,7 @@
             } else {
                 hint.innerText = 'مادة جديدة غير مسجلة بالمخزن';
                 hint.style.color = '#ff9500';
+                setPriceInputsLockState(false);
             }
         }
 
@@ -1559,7 +1727,7 @@
                 authScreen.style.display = 'flex';
             } else if (!isLogged) {
                 authTitle.innerText = "تسجيل الدخول للنظام";
-                authSubtitle.innerText = `أدخل إيميل المالك أو رمز الموظف (PIN)`;
+                authSubtitle.innerText = `أدخل إيميل المالك أو رمز الموظف / أمين المخزن (PIN)`;
                 document.getElementById('auth-email').value = '';
                 document.getElementById('auth-pass').value = '';
                 authBtn.innerText = "تسجيل الدخول";
@@ -1589,7 +1757,7 @@
             const registeredEmail = localStorage.getItem('app_owner_email');
 
             if (!inputVal) {
-                alert('يرجى إدخال البريد أو رمز الموظف (PIN)');
+                alert('يرجى إدخال البريد أو رمز الدخول (PIN)');
                 return;
             }
 
@@ -1624,18 +1792,22 @@
 
             const staff = staffMembers.find(s => s.pin === inputVal);
             if (staff) {
+                const resolvedRole = staff.accessType === 'warehouse' ? 'warehouse' : 'staff';
                 sessionStorage.setItem('app_is_logged', 'true');
-                sessionStorage.setItem('app_user_role', 'staff');
+                sessionStorage.setItem('app_user_role', resolvedRole);
                 sessionStorage.setItem('app_user_name', staff.name);
                 checkAuthStatus();
-                logActivity('تسجيل دخول موظف', `تسجيل دخول الموظف (${staff.name})`);
+                logActivity('تسجيل دخول موظف', `تسجيل دخول (${staff.name}) بصلاحية [${resolvedRole === 'warehouse' ? 'أمين مخزن' : 'كاشير'}]`);
                 return;
             }
 
-            alert('بيانات الدخول غير صحيحة (أدخل إيميل المالك أو رمز الموظف الصحيح)');
+            alert('بيانات الدخول غير صحيحة (أدخل إيميل المالك أو رمز PIN الصحيح)');
         }
 
         function logoutSystem() {
+            if (telegramConfig.autoEod && telegramConfig.botToken && telegramConfig.chatId) {
+                sendEndOfDaySalesToTelegram();
+            }
             logActivity('تسجيل خروج', `تسجيل خروج (${loggedUserName})`);
             sessionStorage.removeItem('app_is_logged');
             sessionStorage.removeItem('app_user_role');
@@ -1646,13 +1818,44 @@
         function applyUserPermissions() {
             const addInvBtn = document.getElementById('add-inv-btn-ui');
             const cashBtns = document.getElementById('cash-actions-btns');
+            const cardPurchases = document.getElementById('card-purchases-btn');
+            const cardInventory = document.getElementById('card-inventory-btn');
+            const cardNeeds = document.getElementById('card-needs-btn');
+            const cardInvoices = document.getElementById('card-invoices-btn');
+            const cardAccounts = document.getElementById('card-accounts-btn');
+            const cardReports = document.getElementById('card-reports-btn');
+            const cardSettings = document.getElementById('card-settings-btn');
+            const discountTaxRow = document.getElementById('discount-tax-row');
 
-            if (loggedUserRole === 'staff') {
-                if(addInvBtn) addInvBtn.style.display = 'none';
-                if(cashBtns) cashBtns.style.display = 'none';
+            // إعادة إظهار جميع البطاقات افتراضياً ثم تطبيق الصلاحيات
+            [cardPurchases, cardInventory, cardNeeds, cardInvoices, cardAccounts, cardReports, cardSettings].forEach(el => {
+                if (el) el.style.display = '';
+            });
+            if (discountTaxRow) discountTaxRow.style.display = 'grid';
+
+            if (loggedUserRole === 'warehouse') {
+                // أمين المخزن: له حق فقط يدخل مشتريات ومبيعات ولا يمكن تعديل السعر بعد الإدخال
+                if (cardPurchases) cardPurchases.style.display = 'flex';
+                if (cardInventory) cardInventory.style.display = 'none';
+                if (cardNeeds) cardNeeds.style.display = 'none';
+                if (cardInvoices) cardInvoices.style.display = 'none';
+                if (cardAccounts) cardAccounts.style.display = 'none';
+                if (cardReports) cardReports.style.display = 'none';
+                if (cardSettings) cardSettings.style.display = 'none';
+                if (discountTaxRow) discountTaxRow.style.display = 'none';
+                setPriceInputsLockState(true);
+            } else if (loggedUserRole === 'staff') {
+                if (cardPurchases) cardPurchases.style.display = 'none';
+                if (cardAccounts) cardAccounts.style.display = 'none';
+                if (cardReports) cardReports.style.display = 'none';
+                if (cardSettings) cardSettings.style.display = 'none';
+                if (addInvBtn) addInvBtn.style.display = 'none';
+                if (cashBtns) cashBtns.style.display = 'none';
+                setPriceInputsLockState(false);
             } else {
-                if(addInvBtn) addInvBtn.style.display = 'block';
-                if(cashBtns) cashBtns.style.display = 'flex';
+                if (addInvBtn) addInvBtn.style.display = 'block';
+                if (cashBtns) cashBtns.style.display = 'flex';
+                setPriceInputsLockState(false);
             }
         }
 
@@ -1679,7 +1882,7 @@
             const custGroup = document.getElementById('customer-name-group');
 
             if (type === 'sales') {
-                document.getElementById('page-title').querySelector('span').innerText = 'واجهة المبيعات (الهاتف)';
+                document.getElementById('page-title').querySelector('span').innerText = 'واجهة المبيعات (السعر مقفل بعد الإدخال)';
                 costGroup.style.display = loggedUserRole === 'owner' ? 'flex' : 'none';
                 dozenGroup.style.display = 'none';
                 custGroup.style.display = 'flex';
@@ -1687,23 +1890,29 @@
                 renderQuickItemsBar();
             } else if (type === 'purchases') {
                 if (loggedUserRole === 'staff') {
-                    alert('عفواً، صلاحيات الموظف لا تسمح بالدخول للمشتريات!');
+                    alert('عفواً، صلاحيات الكاشير لا تسمح بالدخول للمشتريات!');
                     showMainScreen();
                     return;
                 }
-                document.getElementById('page-title').querySelector('span').innerText = 'واجهة المشتريات (الهاتف)';
+                document.getElementById('page-title').querySelector('span').innerText = 'واجهة المشتريات (السعر مقفل بعد الإدخال)';
                 costGroup.style.display = 'flex';
-                dozenGroup.style.display = 'flex';
+                dozenGroup.style.display = loggedUserRole === 'warehouse' ? 'none' : 'flex';
                 custGroup.style.display = 'flex';
                 pricesContainer.classList.remove('single-column');
                 document.getElementById('quick-items-section').style.display = 'none';
             }
 
+            setPriceInputsLockState(loggedUserRole === 'warehouse');
             currentCart = [];
             renderCartTable();
         }
 
         function openInvoicesScreen() {
+            if (loggedUserRole === 'warehouse') {
+                alert('صلاحيات أمين المخزن تقتصر على المبيعات والمشتريات فقط.');
+                showMainScreen();
+                return;
+            }
             hideAllScreens();
             document.getElementById('invoices-screen').style.display = 'flex';
             document.getElementById('back-btn').style.display = 'flex';
@@ -1712,6 +1921,11 @@
         }
 
         function openInventoryScreen() {
+            if (loggedUserRole === 'warehouse') {
+                alert('صلاحيات أمين المخزن تقتصر على المبيعات والمشتريات فقط.');
+                showMainScreen();
+                return;
+            }
             hideAllScreens();
             document.getElementById('inventory-screen').style.display = 'flex';
             document.getElementById('back-btn').style.display = 'flex';
@@ -1720,6 +1934,11 @@
         }
 
         function openNeedsScreen() {
+            if (loggedUserRole === 'warehouse') {
+                alert('صلاحيات أمين المخزن تقتصر على المبيعات والمشتريات فقط.');
+                showMainScreen();
+                return;
+            }
             hideAllScreens();
             document.getElementById('needs-screen').style.display = 'flex';
             document.getElementById('back-btn').style.display = 'flex';
@@ -1948,7 +2167,7 @@
         }
 
         function openAccountsScreen() {
-            if (loggedUserRole === 'staff') {
+            if (loggedUserRole !== 'owner') {
                 alert('عفواً، قسم الحسابات مخصص للمالك فقط!');
                 showMainScreen();
                 return;
@@ -1962,7 +2181,7 @@
         }
 
         function openReportsScreen() {
-            if (loggedUserRole === 'staff') {
+            if (loggedUserRole !== 'owner') {
                 alert('عفواً، قسم التقارير مخصص للمالك فقط!');
                 showMainScreen();
                 return;
@@ -2215,7 +2434,7 @@
         }
 
         function openSettingsScreen() {
-            if (loggedUserRole === 'staff') {
+            if (loggedUserRole !== 'owner') {
                 alert('عفواً، إعدادات النظام مخصصة للمالك فقط!');
                 showMainScreen();
                 return;
@@ -2233,6 +2452,7 @@
             document.getElementById('main-screen').style.display = 'block';
             document.getElementById('back-btn').style.display = 'none';
             document.getElementById('page-title').querySelector('span').innerText = storeData.name;
+            applyUserPermissions();
         }
 
         function saveStoreSettings() {
@@ -2252,11 +2472,12 @@
             const list = document.getElementById('staff-list');
             list.innerHTML = '';
             staffMembers.forEach(s => {
+                const roleLabel = s.accessType === 'warehouse' ? 'أمين مخزن (مبيعات ومشتريات فقط - السعر مقفل)' : 'كاشير مبيعات';
                 list.innerHTML += `
                     <div class="staff-item">
                         <div class="item-info">
                             <span class="item-name">${s.name}</span>
-                            <span class="item-details">${s.role} | رمز دخول PIN: <b>${s.pin}</b></span>
+                            <span class="item-details">${roleLabel} | رمز دخول PIN: <b>${s.pin}</b></span>
                         </div>
                         <button onclick="removeStaff(${s.id})" style="background:#ff3b30; color:#fff; border:none; padding:8px 12px; border-radius:10px; cursor:pointer; font-size:13px;">
                             <i class="fa-solid fa-trash"></i>
@@ -2269,28 +2490,35 @@
         function openAddStaffModal() {
             document.getElementById('modal-body').innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <h3>إضافة موظف / كاشير جديد</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i>
+                    <h3>إضافة موظف / أمين مخزن جديد</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i>
                 </div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                <div class="input-group"><label>اسم الموظف</label><input type="text" id="staff-name-in" class="input-field" placeholder="أحمد محمد"></div>
-                <div class="input-group"><label>الصفة / الوجبة</label><input type="text" id="staff-role-in" class="input-field" placeholder="كاشير مبيعات"></div>
+                <div class="input-group"><label>الاسم</label><input type="text" id="staff-name-in" class="input-field" placeholder="أحمد محمد"></div>
+                <div class="input-group">
+                    <label>نوع الصلاحية</label>
+                    <select id="staff-access-type-in" class="input-field">
+                        <option value="warehouse">أمين مخزن (مشتريات ومبيعات فقط - السعر مقفل)</option>
+                        <option value="staff">كاشير مبيعات فقط</option>
+                    </select>
+                </div>
                 <div class="input-group"><label>رمز الدخول السريع (PIN - أرقام)</label><input type="text" id="staff-pin-in" class="input-field" placeholder="5678"></div>
-                <button class="btn-save" onclick="saveNewStaff()">حفظ الموظف</button>
+                <button class="btn-save" onclick="saveNewStaff()">حفظ الحساب</button>
             `;
             document.getElementById('app-modal').style.display = 'flex';
         }
 
         function saveNewStaff() {
             const name = document.getElementById('staff-name-in').value.trim();
-            const role = document.getElementById('staff-role-in').value.trim() || 'كاشير مبيعات';
+            const accessType = document.getElementById('staff-access-type-in').value;
+            const role = accessType === 'warehouse' ? 'أمين مخزن (مشتريات ومبيعات فقط)' : 'كاشير مبيعات';
             const pin = document.getElementById('staff-pin-in').value.trim();
             if (name && pin) {
-                staffMembers.push({ id: Date.now(), name, role, pin });
+                staffMembers.push({ id: Date.now(), name, role, accessType, pin });
                 saveDataToStorage();
-                logActivity('إضافة موظف', `تم إضافة الموظف (${name}) بررمز PIN`);
+                logActivity('إضافة حساب', `تم إضافة (${name}) بصلاحية [${role}]`);
                 renderStaffList();
                 closeModal();
             } else {
-                alert('يرجى إدخال اسم الموظف ورمز PIN!');
+                alert('يرجى إدخال الاسم ورمز PIN!');
             }
         }
 
@@ -2298,7 +2526,7 @@
             const staff = staffMembers.find(s => s.id === id);
             staffMembers = staffMembers.filter(s => s.id !== id);
             saveDataToStorage();
-            if (staff) logActivity('حذف موظف', `تم حذف حساب الموظف (${staff.name})`);
+            if (staff) logActivity('حذف حساب', `تم حذف الحساب (${staff.name})`);
             renderStaffList();
         }
 
@@ -2313,11 +2541,11 @@
             if (type === 'return') {
                 addBtn.style.background = '#ff3b30';
                 addBtn.style.boxShadow = '0 4px 12px rgba(255,59,48,0.25)';
-                addBtn.innerHTML = '<i class="fa-solid fa-rotate-left"></i> إضافة مادة مسترجعة';
+                addBtn.innerHTML = '<i class="fa-solid fa-rotate-left"></i> إضافة مادة مسترجعة (تثبيت السعر)';
             } else {
                 addBtn.style.background = '#34c759';
                 addBtn.style.boxShadow = '0 4px 12px rgba(52,199,89,0.25)';
-                addBtn.innerHTML = '<i class="fa-solid fa-plus"></i> إضافة مادة للقائمة';
+                addBtn.innerHTML = '<i class="fa-solid fa-plus"></i> إضافة مادة للقائمة (تثبيت السعر)';
             }
         }
 
@@ -2341,12 +2569,11 @@
                 }
             }
 
-            let existingCartItem = currentCart.find(i => i.name.toLowerCase() === name.toLowerCase());
+            let existingCartItem = currentCart.find(i => i.name.toLowerCase() === name.toLowerCase() && i.price === price);
             if (existingCartItem) {
                 existingCartItem.qty += qty;
                 existingCartItem.total = existingCartItem.qty * existingCartItem.price;
-                if(cost > 0) existingCartItem.cost = cost;
-                if(sell > 0) existingCartItem.sell = sell;
+                existingCartItem.priceLocked = true;
             } else {
                 const total = price * qty;
                 const newItem = {
@@ -2357,7 +2584,8 @@
                     cost: cost,
                     sell: sell,
                     price: price,
-                    total: total
+                    total: total,
+                    priceLocked: true
                 };
                 currentCart.push(newItem);
             }
@@ -2371,6 +2599,7 @@
             if(document.getElementById('dozen-cost-input')) document.getElementById('dozen-cost-input').value = '';
             document.getElementById('qty-input').value = '1';
             document.getElementById('stock-hint').innerText = '';
+            setPriceInputsLockState(loggedUserRole === 'warehouse');
             const suggestionsDiv = document.getElementById('similar-items-suggestions');
             if (suggestionsDiv) suggestionsDiv.innerHTML = '';
         }
@@ -2397,7 +2626,7 @@
                         <td><b>#${item.seq}</b></td>
                         <td>${item.name}</td>
                         <td>${item.qty}</td>
-                        <td>${item.price.toLocaleString()}</td>
+                        <td><span title="السعر مقفل بعد الإدخال"><i class="fa-solid fa-lock" style="font-size:10px; color:#8e8e93;"></i> ${item.price.toLocaleString()}</span></td>
                         <td><b>${item.total.toLocaleString()} د.ع</b></td>
                         <td>
                             <button onclick="removeFromCart(${index})" style="background:none; border:none; color:#ff3b30; cursor:pointer; font-size:15px;">
@@ -2413,8 +2642,8 @@
 
         function calculateTotals() {
             let subtotal = currentCart.reduce((sum, item) => sum + item.total, 0);
-            let discount = parseFloat(document.getElementById('discount-input').value) || 0;
-            let taxPercent = parseFloat(document.getElementById('tax-input').value) || 0;
+            let discount = loggedUserRole === 'warehouse' ? 0 : (parseFloat(document.getElementById('discount-input').value) || 0);
+            let taxPercent = loggedUserRole === 'warehouse' ? 0 : (parseFloat(document.getElementById('tax-input').value) || 0);
             
             let taxableAmount = subtotal - discount;
             if (taxableAmount < 0) taxableAmount = 0;
@@ -2437,8 +2666,8 @@
                 return;
             }
 
-            let discount = parseFloat(document.getElementById('discount-input').value) || 0;
-            let taxPercent = parseFloat(document.getElementById('tax-input').value) || 0;
+            let discount = loggedUserRole === 'warehouse' ? 0 : (parseFloat(document.getElementById('discount-input').value) || 0);
+            let taxPercent = loggedUserRole === 'warehouse' ? 0 : (parseFloat(document.getElementById('tax-input').value) || 0);
             let subtotal = currentCart.reduce((sum, item) => sum + item.total, 0);
             let taxableAmount = subtotal - discount;
             if (taxableAmount < 0) taxableAmount = 0;
@@ -2463,7 +2692,7 @@
                 tax: taxAmount,
                 date: todayFormatted,
                 cashier: loggedUserName,
-                items: [...currentCart]
+                items: currentCart.map(item => ({ ...item, priceLocked: true }))
             };
 
             invoicesList.unshift(newInvoice);
@@ -2516,7 +2745,7 @@
 
             logActivity(
                 currentMode === 'sales' ? (currentPayType === 'return' ? 'استرجاع مبيعات' : 'فاتورة مبيعات') : 'فاتورة مشتريات',
-                `فاتورة رقم (${invId}) للطرف: [${customerName}] - كاشير: ${loggedUserName}`,
+                `فاتورة رقم (${invId}) للطرف: [${customerName}] - بواسطة: ${loggedUserName}`,
                 total
             );
 
@@ -2527,10 +2756,10 @@
             document.getElementById('discount-input').value = '';
             document.getElementById('tax-input').value = '';
             if (document.getElementById('customer-name-input')) document.getElementById('customer-name-input').value = '';
+            setPriceInputsLockState(loggedUserRole === 'warehouse');
             renderCartTable();
         }
 
-        // دالة الطباعة الاحترافية مع دعم الطباعة المتعددة (نسختين للزبون والمخزن أو المطبخ)
         function printReceiptMock() {
             if (currentCart.length === 0) {
                 alert('لا توجد مواد لطباعتها!');
@@ -2538,8 +2767,8 @@
             }
 
             let subtotal = currentCart.reduce((sum, item) => sum + item.total, 0);
-            let discount = parseFloat(document.getElementById('discount-input').value) || 0;
-            let taxPercent = parseFloat(document.getElementById('tax-input').value) || 0;
+            let discount = loggedUserRole === 'warehouse' ? 0 : (parseFloat(document.getElementById('discount-input').value) || 0);
+            let taxPercent = loggedUserRole === 'warehouse' ? 0 : (parseFloat(document.getElementById('tax-input').value) || 0);
             let taxableAmount = subtotal - discount;
             if (taxableAmount < 0) taxableAmount = 0;
             let taxAmount = taxableAmount * (taxPercent / 100);
@@ -2560,7 +2789,6 @@
                 </div>
             `).join('');
 
-            // قوالب متعددة (نسخة الزبون + نسخة المخزن) لطباعتها معاً أو بشكل منفصل
             let customerReceiptHTML = `
                 <div class="receipt-single" style="border-bottom: 2px dashed #000; padding-bottom: 12px; margin-bottom: 12px;">
                     <div style="text-align:center; font-size:11px; font-weight:bold; margin-bottom:4px; background:#eee; padding:2px;">[ نسخة الزبون ]</div>
@@ -2573,7 +2801,7 @@
                     <div style="font-size:11px; margin-bottom:8px;">
                         <div>الطرف: <b>${customerName}</b></div>
                         <div>رقم الفاتورة: <b>#مبيعات-جديدة</b></div>
-                        <div>الكاشير: <b>${loggedUserName}</b></div>
+                        <div>المستخدم: <b>${loggedUserName}</b></div>
                         <div>التاريخ: <b>${todayFormatted}</b></div>
                     </div>
                     <hr style="border:none; border-top:1px dashed #000; margin:6px 0;">
@@ -2669,7 +2897,7 @@
                             <span class="invoice-id">${inv.id}</span>
                             <div style="font-size: 13px; color: #1c1c1e; font-weight:bold; margin-top:2px;">الطرف: ${inv.customerName || 'عام'}</div>
                             <div style="font-size: 11px; color: #8e8e93; margin-top: 2px;">
-                                كاشير: ${inv.cashier || 'المالك'} | ${inv.date}
+                                المستخدم: ${inv.cashier || 'المالك'} | ${inv.date}
                             </div>
                         </div>
                         <div style="text-align: left;">
@@ -2732,7 +2960,7 @@
                     <div style="font-size:12px; margin:10px 0; display:flex; flex-direction:column; gap:4px;">
                         <div class="summary-row"><span>الطرف:</span> <strong>${inv.customerName || 'عام'}</strong></div>
                         <div class="summary-row"><span>رقم الفاتورة:</span> <strong>${inv.id}</strong></div>
-                        <div class="summary-row"><span>الكاشير:</span> <strong>${inv.cashier || 'المالك'}</strong></div>
+                        <div class="summary-row"><span>المستخدم:</span> <strong>${inv.cashier || 'المالك'}</strong></div>
                         <div class="summary-row"><span>حالة الدفع:</span> <strong>${inv.status}</strong></div>
                         <div class="summary-row"><span>التاريخ:</span> <strong>${inv.date}</strong></div>
                     </div>
@@ -3091,8 +3319,6 @@
             const addBtn = document.getElementById('acc-add-btn');
             list.innerHTML = '';
 
-            let totalSales = invoicesList.filter(i => i.type === 'sales').reduce((s, i) => s + i.amount, 0);
-            let totalPurchases = invoicesList.filter(i => i.type === 'purchases').reduce((s, i) => s + i.amount, 0);
             let totalExp = expensesList.reduce((s, e) => s + e.amount, 0);
 
             let now = new Date();
@@ -3496,11 +3722,6 @@
             const list = document.getElementById('reports-list');
             list.innerHTML = '';
 
-            let totalSales = invoicesList.filter(i => i.type === 'sales').reduce((s, i) => s + i.amount, 0);
-            let totalPurchases = invoicesList.filter(i => i.type === 'purchases').reduce((s, i) => s + i.amount, 0);
-            let totalExp = expensesList.reduce((s, e) => s + e.amount, 0);
-            let netProfit = totalSales - totalPurchases - totalExp;
-
             updateSmartDashboard();
 
             if (currentRepTab === 'activities') {
@@ -3548,7 +3769,7 @@
                         <div class="invoice-item sales">
                             <div>
                                 <span class="invoice-id">${inv.id}</span>
-                                <div style="font-size:13px; font-weight:bold;">الطرف: ${inv.customerName || 'عام'} | كاشير: ${inv.cashier || 'المالك'}</div>
+                                <div style="font-size:13px; font-weight:bold;">الطرف: ${inv.customerName || 'عام'} | المستخدم: ${inv.cashier || 'المالك'}</div>
                                 <div style="font-size:12px; color:#8e8e93;">${inv.date}</div>
                             </div>
                             <div style="text-align:left;">
@@ -3810,7 +4031,8 @@
                                     cost: costVal,
                                     sell: sellVal,
                                     price: priceVal,
-                                    total: priceVal
+                                    total: priceVal,
+                                    priceLocked: true
                                 });
                             }
                             renderCartTable();
