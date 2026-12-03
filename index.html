@@ -699,7 +699,7 @@
                     <div class="input-group">
                         <label>الباركود (كاميرا الهاتف أو ماسح خارجي ⚡)</label>
                         <div class="barcode-wrapper">
-                            <input type="text" id="barcode-input" class="input-field" placeholder="امسح بالكاميرا أو اكتب الباركود..." oninput="autoFillFromBarcode()" onkeyup="autoFillFromBarcode()">
+                            <input type="text" id="barcode-input" class="input-field" placeholder="امسح بالكاميرا أو اكتب الباركود..." oninput="debouncedAutoFillFromBarcode()" onkeyup="debouncedAutoFillFromBarcode()">
                             <button class="btn-scan" onclick="toggleContinuousCamera()" title="ماسح باركود بالكاميرا">
                                 <i class="fa-solid fa-camera"></i>
                             </button>
@@ -710,8 +710,7 @@
 
                     <div class="input-group">
                         <label>اسم المادة (البحث بأول حرف أو الحروف المتشابهة 🔍)</label>
-                        <input type="text" id="item-name-input" list="inventory-datalist" class="input-field" placeholder="اكتب الحرف الأول لبحث المواد المتشابهة..." oninput="autoFillFromName()">
-                        <datalist id="inventory-datalist"></datalist>
+                        <input type="text" id="item-name-input" class="input-field" placeholder="اكتب الحرف الأول لبحث المواد المتشابهة..." oninput="debouncedAutoFillFromName()">
                         <div id="similar-items-suggestions" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;"></div>
                         <div id="stock-hint" style="font-size:12px; margin-top:2px; font-weight:bold;"></div>
                     </div>
@@ -833,7 +832,6 @@
                 </div>
             </div>
 
-            <!-- قسم تقرير المواد قليلة الحركة (أسبوعي / شهري) بصيغة PDF -->
             <div class="needs-card" style="border: 2px solid #ff9500; background: linear-gradient(135deg, #fffdf5, #ffffff);">
                 <h3 style="font-size: 15px; color: #c67000;"><i class="fa-solid fa-hourglass-half" style="color:#ff9500;"></i> تقرير المواد قليلة الحركة (راكدة) - PDF</h3>
                 <p style="font-size: 12px; color: #8e8e93;">تقرير بأسماء المواد التي لم تُباع خلال الأسبوع أو الشهر لتصريفها بعمل عروض ترويجية.</p>
@@ -882,7 +880,7 @@
             <div style="background: linear-gradient(135deg, #007aff, #0056b3); color: white; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 8px 20px rgba(0, 122, 255, 0.25);">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <span style="font-size: 15px; font-weight:bold;"><i class="fa-solid fa-vault"></i> القيمة الإجمالية للمخزن</span>
-                    <span style="font-size: 11px; background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 10px;">محدث لحظياً</span>
+                    <span style="font-size: 11px; background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 10px;" id="inventory-count-badge">0 مادة</span>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr; gap: 10px; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 12px;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -914,7 +912,7 @@
                     </button>
                 </div>
                 <div class="input-group">
-                    <input type="text" id="search-inventory" class="input-field" placeholder="🔍 بحث سريع باسم المادة أو الباركود..." onkeyup="filterInventory()">
+                    <input type="text" id="search-inventory" class="input-field" placeholder="🔍 بحث سريع باسم المادة أو الباركود..." oninput="debouncedFilterInventory()">
                 </div>
                 <div id="inventory-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
             </div>
@@ -983,7 +981,6 @@
                 </div>
             </div>
 
-            <!-- إرسال تقرير المبيعات نهاية اليوم إلى بوت تيليجرام -->
             <div class="reports-card" style="border: 2px solid #0088cc; background: linear-gradient(135deg, #f0f9ff, #ffffff);">
                 <h3 style="font-size: 16px; color: #0077b6;"><i class="fa-brands fa-telegram" style="color:#0088cc;"></i> رفع مبيعات نهاية اليوم إلى بوت تيليجرام</h3>
                 <p style="font-size: 12px; color: #555; line-height: 1.5;">
@@ -995,7 +992,6 @@
                 </button>
             </div>
 
-            <!-- قسم المستشار المالي وتحليل الأداء ونصائح الشهر -->
             <div class="reports-card" style="border: 2px solid #34c759; background: linear-gradient(135deg, #f3fcf4, #ffffff);">
                 <h3 style="font-size: 16px; color: #248a3d;"><i class="fa-solid fa-brain" style="color:#34c759;"></i> المستشار المالي الذكي وتحليلات الشهر</h3>
                 <p style="font-size: 12px; color: #8e8e93;">تحليل شامل للأرباح، المصاريف، المشتريات، والمبيعات مع توصيات لحمايتك من الخسارة.</p>
@@ -1062,7 +1058,6 @@
                 </p>
             </div>
 
-            <!-- إعدادات بوت تيليجرام لرفع تقارير نهاية اليوم -->
             <div class="settings-card" style="border:1px solid #0088cc; background:linear-gradient(135deg, #f0f9ff, #ffffff);">
                 <h3 style="font-size: 16px; color: #0077b6;"><i class="fa-brands fa-telegram" style="color:#0088cc;"></i> إعدادات بوت تيليجرام (تقارير نهاية اليوم)</h3>
                 <div class="input-group">
@@ -1182,6 +1177,7 @@
 
         let firebaseConfigUrl = '';
         let firebaseApp = null;
+        let firebaseSyncTimer = null;
 
         let telegramConfig = {
             botToken: '',
@@ -1192,6 +1188,15 @@
 
         let lastScannedCode = "";
         let lastScanTime = 0;
+
+        // فهارس سريعة للبحث الفوري O(1) وتأخير الكتابة لتفادي البطء مع كثرة المنتجات
+        let barcodeIndex = new Map();
+        let nameIndex = new Map();
+        let inventorySearchTimer = null;
+        let autoFillNameTimer = null;
+        let autoFillBarcodeTimer = null;
+        let inventoryDisplayLimit = 40;
+        let lastFilteredInventory = null;
 
         let storeData = {
             name: 'كاشير بلس',
@@ -1219,6 +1224,32 @@
         let activitiesLog = [];
         let cashReconciliations = [];
 
+        function rebuildInventoryIndexes() {
+            barcodeIndex.clear();
+            nameIndex.clear();
+            for (let i = 0; i < inventory.length; i++) {
+                const item = inventory[i];
+                if (item.barcode) {
+                    barcodeIndex.set(String(item.barcode).trim().toLowerCase(), item);
+                }
+                if (item.name) {
+                    nameIndex.set(String(item.name).trim().toLowerCase(), item);
+                }
+            }
+        }
+
+        function fastFindByBarcode(code) {
+            if (!code) return null;
+            if (barcodeIndex.size !== inventory.length) rebuildInventoryIndexes();
+            return barcodeIndex.get(String(code).trim().toLowerCase()) || null;
+        }
+
+        function fastFindByName(name) {
+            if (!name) return null;
+            if (nameIndex.size !== inventory.length) rebuildInventoryIndexes();
+            return nameIndex.get(String(name).trim().toLowerCase()) || null;
+        }
+
         function playWarningBeep() {
             try {
                 const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1245,6 +1276,7 @@
                 user: loggedUserName
             };
             activitiesLog.unshift(activity);
+            if (activitiesLog.length > 500) activitiesLog.length = 500;
             saveDataToStorage();
         }
 
@@ -1258,7 +1290,19 @@
             return `${year}-${month}-${day} ${hours}:${mins}`;
         }
 
-        function saveDataToStorage() {
+        function scheduleFirebaseSync() {
+            if (!firebaseConfigUrl || !window.firebase) return;
+            clearTimeout(firebaseSyncTimer);
+            firebaseSyncTimer = setTimeout(() => {
+                try {
+                    firebase.database().ref('pos_data').set({
+                        inventory, invoicesList, customersDebt, suppliersDebt, expensesList, activitiesLog, cashReconciliations, cashBalance, storeData
+                    });
+                } catch(e) { console.log('Firebase Sync Pending...', e); }
+            }, 800);
+        }
+
+        function saveDataToStorage(options = { syncCloud: true }) {
             localStorage.setItem('pos_inventory', JSON.stringify(inventory));
             localStorage.setItem('pos_invoices', JSON.stringify(invoicesList));
             localStorage.setItem('pos_customers', JSON.stringify(customersDebt));
@@ -1272,15 +1316,11 @@
             localStorage.setItem('pos_fb_url', firebaseConfigUrl);
             localStorage.setItem('pos_telegram', JSON.stringify(telegramConfig));
 
-            updateInventoryDatalist();
+            rebuildInventoryIndexes();
             updateHomeBadges();
 
-            if (firebaseConfigUrl && window.firebase) {
-                try {
-                    firebase.database().ref('pos_data').set({
-                        inventory, invoicesList, customersDebt, suppliersDebt, expensesList, activitiesLog, cashReconciliations, cashBalance, storeData
-                    });
-                } catch(e) { console.log('Firebase Sync Pending...', e); }
+            if (options.syncCloud) {
+                scheduleFirebaseSync();
             }
         }
 
@@ -1301,7 +1341,7 @@
                 document.getElementById('fb-db-url').value = firebaseConfigUrl;
                 initFirebase();
             }
-            updateInventoryDatalist();
+            rebuildInventoryIndexes();
             updateHomeBadges();
         }
 
@@ -1350,7 +1390,7 @@
 
             telegramConfig.botToken = token;
             telegramConfig.chatId = chatId;
-            saveDataToStorage();
+            saveDataToStorage({ syncCloud: false });
 
             const messageText = buildEndOfDaySalesMessage();
             const endpoint = `https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`;
@@ -1370,7 +1410,7 @@
                 if (resp.ok && data.ok) {
                     const nowStamp = getFormattedTodayDate();
                     telegramConfig.lastSent = nowStamp;
-                    saveDataToStorage();
+                    saveDataToStorage({ syncCloud: false });
                     logActivity('تقرير تيليجرام', 'تم رفع تقرير مبيعات نهاية اليوم إلى بوت تيليجرام بنجاح');
                     if (statusEl) statusEl.innerText = `✓ تم الإرسال بنجاح في: ${nowStamp}`;
                     alert('تم إرسال تقرير مبيعات نهاية اليوم إلى بوت تيليجرام بنجاح!');
@@ -1407,7 +1447,11 @@
         }
 
         function updateHomeBadges() {
-            let lowItemsCount = inventory.filter(i => i.qty <= 5).length;
+            let lowItemsCount = 0;
+            for (let i = 0; i < inventory.length; i++) {
+                if (inventory[i].qty <= 5) lowItemsCount++;
+            }
+
             const badge = document.getElementById('home-low-stock-badge');
             if (badge) {
                 if (lowItemsCount > 0) {
@@ -1418,25 +1462,15 @@
                 }
             }
 
-            let needsCount = inventory.filter(i => i.qty <= 5).length;
             const needsBadge = document.getElementById('home-needs-badge');
             if (needsBadge) {
-                if (needsCount > 0) {
-                    needsBadge.innerText = needsCount;
+                if (lowItemsCount > 0) {
+                    needsBadge.innerText = lowItemsCount;
                     needsBadge.style.display = 'block';
                 } else {
                     needsBadge.style.display = 'none';
                 }
             }
-        }
-
-        function updateInventoryDatalist() {
-            const datalist = document.getElementById('inventory-datalist');
-            if (!datalist) return;
-            datalist.innerHTML = '';
-            inventory.forEach(item => {
-                datalist.innerHTML += `<option value="${item.name}">${item.name} | المتوفر: ${item.qty} | السعر: ${item.sell} د.ع</option>`;
-            });
         }
 
         window.onload = function() {
@@ -1486,9 +1520,10 @@
 
         function exportInventoryExcel() {
             let csvContent = "\uFEFFمعرف,اسم المادة,الباركود,الكمية,سعر التكلفة (د.ع),سعر البيع (د.ع)\n";
-            inventory.forEach(item => {
+            for (let i = 0; i < inventory.length; i++) {
+                const item = inventory[i];
                 csvContent += `"${item.id}","${item.name}","${item.barcode || ''}",${item.qty},${item.cost},${item.sell}\n`;
-            });
+            }
 
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
@@ -1520,6 +1555,7 @@
                     if (importedData.staffMembers) staffMembers = importedData.staffMembers;
                     if (importedData.telegramConfig) telegramConfig = importedData.telegramConfig;
 
+                    rebuildInventoryIndexes();
                     saveDataToStorage();
                     alert('تم استرجاع كافة البيانات بنجاح!');
                     location.reload();
@@ -1542,26 +1578,35 @@
             const bar = document.getElementById('quick-items-bar');
             const section = document.getElementById('quick-items-section');
             if (!bar || !section) return;
-            bar.innerHTML = '';
 
             if (inventory.length === 0) {
+                bar.innerHTML = '';
                 section.style.display = 'none';
                 return;
             }
 
             section.style.display = 'flex';
-            inventory.forEach(item => {
-                bar.innerHTML += `
-                    <button type="button" class="quick-item-btn" onclick="addQuickItemToCart('${item.name}')">
-                        <span class="quick-item-name">${item.name}</span>
-                        <span class="quick-item-price">${item.sell.toLocaleString()} د.ع</span>
-                    </button>
+            const fragment = document.createDocumentFragment();
+            const quickSubset = inventory.slice(0, 20);
+
+            quickSubset.forEach(item => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'quick-item-btn';
+                btn.onclick = () => addQuickItemById(item.id);
+                btn.innerHTML = `
+                    <span class="quick-item-name">${item.name}</span>
+                    <span class="quick-item-price">${item.sell.toLocaleString()} د.ع</span>
                 `;
+                fragment.appendChild(btn);
             });
+
+            bar.innerHTML = '';
+            bar.appendChild(fragment);
         }
 
-        function addQuickItemToCart(itemName) {
-            const item = inventory.find(i => i.name.toLowerCase() === itemName.toLowerCase());
+        function addQuickItemById(itemId) {
+            const item = inventory.find(i => i.id === itemId);
             if (!item) return;
 
             if (item.qty <= 0) {
@@ -1609,6 +1654,16 @@
             if (dozenInp) dozenInp.readOnly = locked;
         }
 
+        function debouncedAutoFillFromName() {
+            clearTimeout(autoFillNameTimer);
+            autoFillNameTimer = setTimeout(autoFillFromName, 120);
+        }
+
+        function debouncedAutoFillFromBarcode() {
+            clearTimeout(autoFillBarcodeTimer);
+            autoFillBarcodeTimer = setTimeout(autoFillFromBarcode, 80);
+        }
+
         function autoFillFromName() {
             const inputVal = document.getElementById('item-name-input').value.trim();
             const hint = document.getElementById('stock-hint');
@@ -1621,19 +1676,32 @@
                 return; 
             }
 
-            const matchedItems = inventory.filter(i => i.name && (i.name.toString().trim().toLowerCase().startsWith(inputVal.toLowerCase()) || i.name.toLowerCase().includes(inputVal.toLowerCase())));
-
-            if (matchedItems.length > 0 && suggestionsDiv) {
-                matchedItems.forEach(match => {
-                    suggestionsDiv.innerHTML += `
-                        <button type="button" onclick="selectSuggestedItem('${match.name}')" style="background:#eef2ff; color:#0056b3; border:1px solid #c7d2fe; padding:6px 10px; border-radius:10px; font-size:12px; font-weight:bold; cursor:pointer;">
-                            ${match.name} (${match.qty} متوفر)
-                        </button>
-                    `;
-                });
+            const lowerVal = inputVal.toLowerCase();
+            const matchedItems = [];
+            for (let i = 0; i < inventory.length && matchedItems.length < 8; i++) {
+                const it = inventory[i];
+                if (it.name) {
+                    const lowerName = it.name.toString().trim().toLowerCase();
+                    if (lowerName.startsWith(lowerVal) || lowerName.includes(lowerVal)) {
+                        matchedItems.push(it);
+                    }
+                }
             }
 
-            const item = inventory.find(i => i.name && i.name.toString().trim().toLowerCase() === inputVal.toLowerCase());
+            if (matchedItems.length > 0 && suggestionsDiv) {
+                const frag = document.createDocumentFragment();
+                matchedItems.forEach(match => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.style.cssText = 'background:#eef2ff; color:#0056b3; border:1px solid #c7d2fe; padding:6px 10px; border-radius:10px; font-size:12px; font-weight:bold; cursor:pointer;';
+                    btn.textContent = `${match.name} (${match.qty} متوفر)`;
+                    btn.onclick = () => selectSuggestedItemById(match.id);
+                    frag.appendChild(btn);
+                });
+                suggestionsDiv.appendChild(frag);
+            }
+
+            const item = fastFindByName(inputVal);
             if (item) {
                 if (item.barcode) document.getElementById('barcode-input').value = item.barcode;
                 document.getElementById('cost-price-input').value = item.cost;
@@ -1642,7 +1710,6 @@
                     document.getElementById('dozen-cost-input').value = (item.cost * 12).toFixed(0);
                 }
 
-                // لأمين المخزن: السعر مقفل ولا يمكن تعديله؛ ولباقي المستخدمين يتم قفل السعر بمجرد إضافته أو لأمين المخزن دائماً
                 setPriceInputsLockState(loggedUserRole === 'warehouse');
                 
                 if (currentMode === 'purchases') {
@@ -1668,8 +1735,10 @@
             }
         }
 
-        function selectSuggestedItem(name) {
-            document.getElementById('item-name-input').value = name;
+        function selectSuggestedItemById(itemId) {
+            const item = inventory.find(i => i.id === itemId);
+            if (!item) return;
+            document.getElementById('item-name-input').value = item.name;
             autoFillFromName();
             const suggestionsDiv = document.getElementById('similar-items-suggestions');
             if (suggestionsDiv) suggestionsDiv.innerHTML = '';
@@ -1680,7 +1749,7 @@
             if (!rawCode) return;
             const code = rawCode.trim();
             
-            const item = inventory.find(i => i.barcode && String(i.barcode).trim().toLowerCase() === code.toLowerCase());
+            const item = fastFindByBarcode(code);
             const hint = document.getElementById('stock-hint');
 
             if (item) {
@@ -1741,10 +1810,13 @@
                 
                 if (role === 'owner' && !sessionStorage.getItem('notified_low_stock')) {
                     sessionStorage.setItem('notified_low_stock', 'true');
-                    let lowItems = inventory.filter(i => i.qty <= 5);
-                    if (lowItems.length > 0) {
+                    let lowItemsCount = 0;
+                    for (let i = 0; i < inventory.length; i++) {
+                        if (inventory[i].qty <= 5) lowItemsCount++;
+                    }
+                    if (lowItemsCount > 0) {
                         setTimeout(() => {
-                            alert(`🔔 تنبيه المخزن الصباحي:\nتوجد (${lowItems.length}) مواد في المخزن وصلت لحد حركة البيع أو نفدت! يرجى مراجعة قسم الاحتياجات.`);
+                            alert(`🔔 تنبيه المخزن الصباحي:\nتوجد (${lowItemsCount}) مواد في المخزن وصلت لحد حركة البيع أو نفدت! يرجى مراجعة قسم الاحتياجات.`);
                         }, 600);
                     }
                 }
@@ -1827,14 +1899,12 @@
             const cardSettings = document.getElementById('card-settings-btn');
             const discountTaxRow = document.getElementById('discount-tax-row');
 
-            // إعادة إظهار جميع البطاقات افتراضياً ثم تطبيق الصلاحيات
             [cardPurchases, cardInventory, cardNeeds, cardInvoices, cardAccounts, cardReports, cardSettings].forEach(el => {
                 if (el) el.style.display = '';
             });
             if (discountTaxRow) discountTaxRow.style.display = 'grid';
 
             if (loggedUserRole === 'warehouse') {
-                // أمين المخزن: له حق فقط يدخل مشتريات ومبيعات ولا يمكن تعديل السعر بعد الإدخال
                 if (cardPurchases) cardPurchases.style.display = 'flex';
                 if (cardInventory) cardInventory.style.display = 'none';
                 if (cardNeeds) cardNeeds.style.display = 'none';
@@ -1930,6 +2000,8 @@
             document.getElementById('inventory-screen').style.display = 'flex';
             document.getElementById('back-btn').style.display = 'flex';
             document.getElementById('page-title').querySelector('span').innerText = 'إدارة المخزن بالكامل';
+            inventoryDisplayLimit = 40;
+            lastFilteredInventory = null;
             renderInventory();
         }
 
@@ -1951,7 +2023,6 @@
             currentSlowType = type;
             const container = document.getElementById('slow-moving-list-container');
             if (!container) return;
-            container.innerHTML = '';
 
             let daysLimit = type === 'week' ? 7 : 30;
             let limitDate = new Date();
@@ -1972,17 +2043,22 @@
                 return;
             }
 
-            slowItems.forEach((item, idx) => {
-                container.innerHTML += `
-                    <div style="background:#fefce8; border:1px solid #fde047; border-radius:12px; padding:10px; display:flex; justify-content:space-between; align-items:center;">
-                        <div style="display:flex; flex-direction:column; gap:2px;">
-                            <b style="font-size:13px; color:#713f12;">#${idx+1} ${item.name}</b>
-                            <span style="font-size:11px; color:#a16207;">الباركود: ${item.barcode || 'غير محدد'} | السعر: ${item.sell.toLocaleString()} د.ع</span>
-                        </div>
-                        <span style="background:#fef08a; color:#854d0e; padding:4px 8px; border-radius:8px; font-size:11px; font-weight:bold;">المتوفر: ${item.qty} قطعة</span>
+            const fragment = document.createDocumentFragment();
+            slowItems.slice(0, 60).forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.style.cssText = 'background:#fefce8; border:1px solid #fde047; border-radius:12px; padding:10px; display:flex; justify-content:space-between; align-items:center;';
+                row.innerHTML = `
+                    <div style="display:flex; flex-direction:column; gap:2px;">
+                        <b style="font-size:13px; color:#713f12;">#${idx+1} ${item.name}</b>
+                        <span style="font-size:11px; color:#a16207;">الباركود: ${item.barcode || 'غير محدد'} | السعر: ${item.sell.toLocaleString()} د.ع</span>
                     </div>
+                    <span style="background:#fef08a; color:#854d0e; padding:4px 8px; border-radius:8px; font-size:11px; font-weight:bold;">المتوفر: ${item.qty} قطعة</span>
                 `;
+                fragment.appendChild(row);
             });
+
+            container.innerHTML = '';
+            container.appendChild(fragment);
         }
 
         function getSlowMovingReportHTML() {
@@ -2068,12 +2144,8 @@
         function renderNeedsList() {
             const container = document.getElementById('needs-list-container');
             const safetyPct = parseInt(document.getElementById('safety-percent-select').value) || 30;
-            container.innerHTML = '';
-
-            let needsItems = inventory.filter(item => {
-                let threshold = Math.max(5, Math.round(15 * (safetyPct / 100)));
-                return item.qty <= threshold;
-            });
+            let threshold = Math.max(5, Math.round(15 * (safetyPct / 100)));
+            let needsItems = inventory.filter(item => item.qty <= threshold);
 
             document.getElementById('needs-count-badge').innerText = needsItems.length + ' مادة مطلوبة';
             document.getElementById('home-needs-badge').innerText = needsItems.length;
@@ -2083,28 +2155,31 @@
                 return;
             }
 
-            needsItems.forEach((item, idx) => {
-                container.innerHTML += `
-                    <div class="needs-item">
-                        <div class="item-info">
-                            <span class="item-name">#${idx+1} ${item.name}</span>
-                            <span class="item-details">الباركود: ${item.barcode || 'غير محدد'} | السعر: ${item.sell.toLocaleString()} د.ع</span>
-                        </div>
-                        <div style="text-align: left;">
-                            <span class="badge badge-low-stock" style="font-size:12px;">المتوفر: ${item.qty} قطعة</span>
-                            <div style="font-size:11px; color:#ff2d55; margin-top:4px; font-weight:bold;">حركة البيع (${safetyPct}%)</div>
-                        </div>
+            const fragment = document.createDocumentFragment();
+            needsItems.slice(0, 60).forEach((item, idx) => {
+                const div = document.createElement('div');
+                div.className = 'needs-item';
+                div.innerHTML = `
+                    <div class="item-info">
+                        <span class="item-name">#${idx+1} ${item.name}</span>
+                        <span class="item-details">الباركود: ${item.barcode || 'غير محدد'} | السعر: ${item.sell.toLocaleString()} د.ع</span>
+                    </div>
+                    <div style="text-align: left;">
+                        <span class="badge badge-low-stock" style="font-size:12px;">المتوفر: ${item.qty} قطعة</span>
+                        <div style="font-size:11px; color:#ff2d55; margin-top:4px; font-weight:bold;">حركة البيع (${safetyPct}%)</div>
                     </div>
                 `;
+                fragment.appendChild(div);
             });
+
+            container.innerHTML = '';
+            container.appendChild(fragment);
         }
 
         function getNeedsReportText() {
             const safetyPct = parseInt(document.getElementById('safety-percent-select').value) || 30;
-            let needsItems = inventory.filter(item => {
-                let threshold = Math.max(5, Math.round(15 * (safetyPct / 100)));
-                return item.qty <= threshold;
-            });
+            let threshold = Math.max(5, Math.round(15 * (safetyPct / 100)));
+            let needsItems = inventory.filter(item => item.qty <= threshold);
 
             let text = `*${storeData.name}*\n📋 *كشف الاحتياجات وحركة البيع*\nمعيار حركة البيع: ${safetyPct}%\n-----------------------------------\n`;
             if (needsItems.length === 0) {
@@ -2125,10 +2200,8 @@
 
         function printNeedsReport() {
             const safetyPct = parseInt(document.getElementById('safety-percent-select').value) || 30;
-            let needsItems = inventory.filter(item => {
-                let threshold = Math.max(5, Math.round(15 * (safetyPct / 100)));
-                return item.qty <= threshold;
-            });
+            let threshold = Math.max(5, Math.round(15 * (safetyPct / 100)));
+            let needsItems = inventory.filter(item => item.qty <= threshold);
 
             let rowsHtml = needsItems.map((it, i) => `
                 <tr>
@@ -2509,7 +2582,7 @@
         function saveNewStaff() {
             const name = document.getElementById('staff-name-in').value.trim();
             const accessType = document.getElementById('staff-access-type-in').value;
-            const role = accessType === 'warehouse' ? 'أمين مخزن (مشتريات ومبيعات فقط)' : 'كاشير مبيعات';
+            const role = accessType === 'warehouse' ? 'أمين مخزن (مبيعات ومشتريات فقط)' : 'كاشير مبيعات';
             const pin = document.getElementById('staff-pin-in').value.trim();
             if (name && pin) {
                 staffMembers.push({ id: Date.now(), name, role, accessType, pin });
@@ -2561,7 +2634,7 @@
             if (price <= 0 && currentMode === 'sales') { alert('يرجى إدخال سعر البيع بشكل صحيح!'); return; }
 
             if (currentMode === 'sales' && currentPayType !== 'return') {
-                const invItem = inventory.find(i => i.name.toLowerCase() === name.toLowerCase());
+                const invItem = fastFindByName(name) || (barcode ? fastFindByBarcode(barcode) : null);
                 if (invItem && invItem.qty < qty) {
                     if (!confirm(`تنبيه: الكمية المطلوبة (${qty}) أكبر من المتاح بالمخزن (${invItem.qty}). هل تريد المتابعة بالبيع بأي حال؟`)) {
                         return;
@@ -2698,10 +2771,7 @@
             invoicesList.unshift(newInvoice);
 
             currentCart.forEach((cItem, idx) => {
-                let invItem = inventory.find(i => 
-                    (cItem.barcode && i.barcode && String(cItem.barcode).trim() === String(i.barcode).trim()) || 
-                    i.name.trim().toLowerCase() === cItem.name.trim().toLowerCase()
-                );
+                let invItem = (cItem.barcode ? fastFindByBarcode(cItem.barcode) : null) || fastFindByName(cItem.name);
                 if (currentMode === 'purchases') {
                     if (invItem) {
                         invItem.qty += cItem.qty;
@@ -2726,6 +2796,8 @@
                     }
                 }
             });
+
+            rebuildInventoryIndexes();
 
             if (currentPayType === 'cash') {
                 if (currentMode === 'sales') cashBalance += total;
@@ -2884,29 +2956,33 @@
                 return;
             }
 
-            invoicesList.forEach(inv => {
+            const fragment = document.createDocumentFragment();
+            invoicesList.slice(0, 80).forEach(inv => {
                 let badgeClass = 'badge-cash';
                 if (inv.payType === 'credit') badgeClass = 'badge-credit';
                 if (inv.payType === 'return') badgeClass = 'badge-return';
 
                 let typeClass = inv.type === 'sales' ? 'sales' : (inv.type === 'purchases' ? 'purchases' : 'return');
 
-                container.innerHTML += `
-                    <div class="invoice-item ${typeClass}" onclick="showInvoiceDetails('${inv.id}')">
-                        <div>
-                            <span class="invoice-id">${inv.id}</span>
-                            <div style="font-size: 13px; color: #1c1c1e; font-weight:bold; margin-top:2px;">الطرف: ${inv.customerName || 'عام'}</div>
-                            <div style="font-size: 11px; color: #8e8e93; margin-top: 2px;">
-                                المستخدم: ${inv.cashier || 'المالك'} | ${inv.date}
-                            </div>
-                        </div>
-                        <div style="text-align: left;">
-                            <div style="font-weight: bold; font-size: 15px; color:#1c1c1e;">${inv.amount.toLocaleString()} د.ع</div>
-                            <span class="badge ${badgeClass}">${inv.status}</span>
+                const div = document.createElement('div');
+                div.className = `invoice-item ${typeClass}`;
+                div.onclick = () => showInvoiceDetails(inv.id);
+                div.innerHTML = `
+                    <div>
+                        <span class="invoice-id">${inv.id}</span>
+                        <div style="font-size: 13px; color: #1c1c1e; font-weight:bold; margin-top:2px;">الطرف: ${inv.customerName || 'عام'}</div>
+                        <div style="font-size: 11px; color: #8e8e93; margin-top: 2px;">
+                            المستخدم: ${inv.cashier || 'المالك'} | ${inv.date}
                         </div>
                     </div>
+                    <div style="text-align: left;">
+                        <div style="font-weight: bold; font-size: 15px; color:#1c1c1e;">${inv.amount.toLocaleString()} د.ع</div>
+                        <span class="badge ${badgeClass}">${inv.status}</span>
+                    </div>
                 `;
+                fragment.appendChild(div);
             });
+            container.appendChild(fragment);
         }
 
         function showInvoiceDetails(invId) {
@@ -3027,11 +3103,12 @@
             let totalCostVal = 0;
             let totalSellVal = 0;
 
-            inventory.forEach(item => {
+            for (let i = 0; i < inventory.length; i++) {
+                const item = inventory[i];
                 let q = item.qty || 0;
                 totalCostVal += (item.cost || 0) * q;
                 totalSellVal += (item.sell || 0) * q;
-            });
+            }
 
             let expectedProfit = totalSellVal - totalCostVal;
 
@@ -3040,21 +3117,33 @@
                 document.getElementById('inventory-total-sell').innerText = totalSellVal.toLocaleString() + ' د.ع';
                 document.getElementById('inventory-expected-profit').innerText = expectedProfit.toLocaleString() + ' د.ع';
             }
+            if(document.getElementById('inventory-count-badge')) {
+                document.getElementById('inventory-count-badge').innerText = inventory.length.toLocaleString() + ' مادة';
+            }
         }
 
         function renderInventory(items = inventory) {
+            lastFilteredInventory = items;
             updateInventoryValuation();
             const listDiv = document.getElementById('inventory-list');
-            listDiv.innerHTML = '';
-            if (items.length === 0) {
+            if (!listDiv) return;
+
+            if (!items || items.length === 0) {
                 listDiv.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:25px;">لا توجد مواد في المخزن</div>';
                 return;
             }
-            items.forEach(item => {
+
+            const visibleItems = items.slice(0, inventoryDisplayLimit);
+            const fragment = document.createDocumentFragment();
+
+            visibleItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'inventory-item';
                 let badgeClass = item.qty <= 5 ? 'badge-low-stock' : 'badge-stock';
+
                 let editDeleteHtml = loggedUserRole === 'owner' ? `
                     <div class="btn-group-actions" style="display:flex; gap:6px; width:100%; justify-content:flex-end;">
-                        <button onclick="openItemHistoryModal('${item.name}')" style="background:#af52de; color:white; border:none; padding:8px 11px; border-radius:11px; cursor:pointer; font-size:12px; font-weight:700; flex:1;" title="حركة المادة وتاريخها">
+                        <button onclick="openItemHistoryById(${item.id})" style="background:#af52de; color:white; border:none; padding:8px 11px; border-radius:11px; cursor:pointer; font-size:12px; font-weight:700; flex:1;" title="حركة المادة وتاريخها">
                             <i class="fa-solid fa-clock-rotate-left"></i> الحركة
                         </button>
                         <button class="btn-edit-item" onclick="openEditModal(${item.id})" style="background:#007aff; color:white; border:none; padding:8px 11px; border-radius:11px; cursor:pointer; font-size:12px; font-weight:700; flex:1;">
@@ -3064,22 +3153,42 @@
                             <i class="fa-solid fa-trash"></i> حذف
                         </button>
                     </div>
-                ` : `<button onclick="openItemHistoryModal('${item.name}')" style="background:#af52de; color:white; border:none; padding:8px 12px; border-radius:11px; cursor:pointer; font-size:12px; font-weight:700;"><i class="fa-solid fa-clock-rotate-left"></i> الحركة</button>`;
+                ` : `<button onclick="openItemHistoryById(${item.id})" style="background:#af52de; color:white; border:none; padding:8px 12px; border-radius:11px; cursor:pointer; font-size:12px; font-weight:700;"><i class="fa-solid fa-clock-rotate-left"></i> الحركة</button>`;
 
-                listDiv.innerHTML += `
-                    <div class="inventory-item">
-                        <div class="item-info" style="width:100%;">
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <span class="item-name">${item.name}</span>
-                                <b class="badge ${badgeClass}">${item.qty} قطعة</b>
-                            </div>
-                            <span class="item-details">الباركود: <b>${item.barcode || 'غير محدد'}</b></span>
-                            <span class="item-details">تكلفة: ${item.cost.toLocaleString()} | بيع: ${item.sell.toLocaleString()} د.ع</span>
+                card.innerHTML = `
+                    <div class="item-info" style="width:100%;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span class="item-name">${item.name}</span>
+                            <b class="badge ${badgeClass}">${item.qty} قطعة</b>
                         </div>
-                        ${editDeleteHtml}
+                        <span class="item-details">الباركود: <b>${item.barcode || 'غير محدد'}</b></span>
+                        <span class="item-details">تكلفة: ${item.cost.toLocaleString()} | بيع: ${item.sell.toLocaleString()} د.ع</span>
                     </div>
+                    ${editDeleteHtml}
                 `;
+                fragment.appendChild(card);
             });
+
+            listDiv.innerHTML = '';
+            listDiv.appendChild(fragment);
+
+            if (items.length > inventoryDisplayLimit) {
+                const moreBtn = document.createElement('button');
+                moreBtn.className = 'btn-save';
+                moreBtn.style.background = '#007aff';
+                moreBtn.innerText = `عرض المزيد (${items.length - inventoryDisplayLimit} مادة متبقية)`;
+                moreBtn.onclick = () => {
+                    inventoryDisplayLimit += 50;
+                    renderInventory(lastFilteredInventory || inventory);
+                };
+                listDiv.appendChild(moreBtn);
+            }
+        }
+
+        function openItemHistoryById(itemId) {
+            const item = inventory.find(i => i.id === itemId);
+            if (!item) return;
+            openItemHistoryModal(item.name);
         }
 
         function openItemHistoryModal(itemName) {
@@ -3175,20 +3284,40 @@
 
             if (!name) { alert('يرجى كتابة اسم المادة!'); return; }
 
-            inventory.push({ id: Date.now(), name, barcode, qty, cost, sell });
+            inventory.unshift({ id: Date.now(), name, barcode, qty, cost, sell });
+            rebuildInventoryIndexes();
             logActivity('إضافة للمخزن', `تمت إضافة المادة (${name}) بالكمية (${qty}) أول مرة`);
             saveDataToStorage();
+            inventoryDisplayLimit = 40;
             renderInventory();
             closeModal();
             alert('تمت إضافة المادة الجديدة للمخزن بنجاح!');
         }
 
+        function debouncedFilterInventory() {
+            clearTimeout(inventorySearchTimer);
+            inventorySearchTimer = setTimeout(() => {
+                inventoryDisplayLimit = 40;
+                filterInventory();
+            }, 150);
+        }
+
         function filterInventory() {
-            const query = document.getElementById('search-inventory').value.toLowerCase();
-            renderInventory(inventory.filter(item => 
-                item.name.toLowerCase().includes(query) || 
-                (item.barcode && item.barcode.toString().includes(query))
-            ));
+            const query = document.getElementById('search-inventory').value.trim().toLowerCase();
+            if (!query) {
+                renderInventory(inventory);
+                return;
+            }
+            const filtered = [];
+            for (let i = 0; i < inventory.length; i++) {
+                const item = inventory[i];
+                const matchName = item.name && item.name.toLowerCase().includes(query);
+                const matchCode = item.barcode && String(item.barcode).toLowerCase().includes(query);
+                if (matchName || matchCode) {
+                    filtered.push(item);
+                }
+            }
+            renderInventory(filtered);
         }
 
         function openEditModal(id) {
@@ -3221,9 +3350,10 @@
                 item.qty = parseInt(document.getElementById('edit-qty').value) || 0;
                 item.cost = parseFloat(document.getElementById('edit-cost').value) || 0;
                 item.sell = parseFloat(document.getElementById('edit-sell').value) || 0;
+                rebuildInventoryIndexes();
                 logActivity('تعديل بمخزن', `تم تعديل بيانات المادة (${item.name})`);
                 saveDataToStorage();
-                renderInventory();
+                renderInventory(lastFilteredInventory || inventory);
                 closeModal();
                 alert('تم تعديل بيانات المادة بنجاح!');
             }
@@ -3235,9 +3365,10 @@
 
             if (confirm(`هل أنت تأكد من رغبتك بحذف المادة (${item.name}) نهائياً؟`)) {
                 inventory = inventory.filter(i => i.id !== id);
+                rebuildInventoryIndexes();
                 logActivity('حذف من المخزن', `تم حذف المادة (${item.name})`);
                 saveDataToStorage();
-                renderInventory();
+                renderInventory(lastFilteredInventory || inventory);
                 alert('تم حذف المادة.');
             }
         }
@@ -3249,7 +3380,7 @@
                 return;
             }
 
-            let checkboxesHtml = itemsWithBarcode.map(item => `
+            let checkboxesHtml = itemsWithBarcode.slice(0, 100).map(item => `
                 <label style="display:flex; align-items:center; gap:10px; font-size:13px; padding:10px; background:#f8f8fa; border-radius:12px; cursor:pointer;">
                     <input type="checkbox" class="barcode-select-item" value="${item.id}" checked>
                     <span><b>${item.name}</b> (باركود: ${item.barcode} | السعر: ${item.sell.toLocaleString()} د.ع)</span>
@@ -3261,7 +3392,7 @@
                     <h3 style="font-size:16px;">طباعة ملصقات باركود المواد</h3>
                     <i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i>
                 </div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                <p style="font-size:13px; color:#8e8e93;">اختر المواد المراد طباعة ملصقات الباركود الخاصة بها:</p>
+                <p style="font-size:13px; color:#8e8e93;">اختر المواد المراد طباعة ملصقات الباركود الخاصة بها (أول 100 مادة مبرمجة):</p>
                 <div style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">
                     ${checkboxesHtml}
                 </div>
@@ -3599,13 +3730,16 @@
             let todaySalesTotal = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(todayStr)).reduce((sum, i) => sum + i.amount, 0);
             let yestSalesTotal = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(yestStr)).reduce((sum, i) => sum + i.amount, 0);
 
-            let lowStockItems = inventory.filter(i => i.qty <= 5);
+            let lowStockCount = 0;
+            for (let i = 0; i < inventory.length; i++) {
+                if (inventory[i].qty <= 5) lowStockCount++;
+            }
 
             if(document.getElementById('today-sales-display')) {
                 document.getElementById('today-sales-display').innerText = todaySalesTotal.toLocaleString() + ' د.ع';
             }
             if(document.getElementById('low-stock-count-display')) {
-                document.getElementById('low-stock-count-display').innerText = lowStockItems.length + ' مواد';
+                document.getElementById('low-stock-count-display').innerText = lowStockCount + ' مواد';
             }
 
             let growthBadge = document.getElementById('sales-growth-badge');
@@ -3704,7 +3838,7 @@
                 return;
             }
 
-            sortedItems.forEach((it, idx) => {
+            sortedItems.slice(0, 50).forEach((it, idx) => {
                 list.innerHTML += `
                     <div class="report-stat-card">
                         <div class="item-info">
@@ -3735,7 +3869,7 @@
                     return;
                 }
 
-                filtered.forEach(act => {
+                filtered.slice(0, 80).forEach(act => {
                     list.innerHTML += `
                         <div class="activity-item">
                             <div class="item-info">
@@ -3764,7 +3898,7 @@
                     </div>
                 `;
 
-                filteredInvoices.forEach(inv => {
+                filteredInvoices.slice(0, 80).forEach(inv => {
                     list.innerHTML += `
                         <div class="invoice-item sales">
                             <div>
