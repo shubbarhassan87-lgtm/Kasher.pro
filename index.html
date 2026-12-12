@@ -386,7 +386,7 @@
             justify-content: center;
         }
 
-        #reader {
+        #reader, #inv-reader {
             width: 100%;
             border-radius: 16px;
             overflow: hidden;
@@ -579,6 +579,16 @@
             cursor: pointer;
             width: 100%;
             box-shadow: 0 4px 12px rgba(52, 199, 89, 0.25);
+        }
+
+        .inv-barcode-highlight {
+            background: #f0f9ff;
+            border: 2px solid #007aff;
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
         }
 
         @media print {
@@ -940,7 +950,12 @@
 
         <div id="invoices-screen">
             <div class="invoices-card">
-                <h3 style="font-size: 16px; color: #1c1c1e;">سجل الفواتير الأخيرة</h3>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3 style="font-size: 16px; color: #1c1c1e;">سجل الفواتير الأخيرة</h3>
+                    <span id="invoice-manager-badge" style="font-size:11px; background:#eef2ff; color:#0056b3; padding:4px 8px; border-radius:8px; font-weight:bold;">
+                        <i class="fa-solid fa-shield-check"></i> تعديل/حذف: المدير فقط
+                    </span>
+                </div>
                 <div id="invoices-list-container" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px;"></div>
             </div>
         </div>
@@ -980,6 +995,25 @@
                         <i class="fa-solid fa-plus"></i> إضافة مادة جديدة للمخزن
                     </button>
                 </div>
+
+                <!-- قسم البحث السريع بالباركود داخل المخزن -->
+                <div class="inv-barcode-highlight">
+                    <label style="font-size:13px; font-weight:800; color:#0056b3;">
+                        <i class="fa-solid fa-barcode"></i> بحث سريع بالباركود داخل المخزن (Enter أو كاميرا)
+                    </label>
+                    <div class="barcode-wrapper">
+                        <input type="text" id="inv-barcode-search" class="input-field" style="background:#ffffff;" placeholder="امسح الباركود أو اكتب رقمه..." oninput="handleInventoryBarcodeSearch()" onkeydown="handleInventoryBarcodeKeydown(event)">
+                        <button type="button" class="btn-scan" onclick="toggleInventoryBarcodeCamera()" title="مسح باركود المخزن بالكاميرا">
+                            <i class="fa-solid fa-camera"></i>
+                        </button>
+                        <button type="button" onclick="clearInventoryBarcodeSearch()" style="background:#e5e5ea; color:#1c1c1e; border:none; padding:0 12px; border-radius:13px; font-size:12px; font-weight:bold; cursor:pointer;" title="تفريغ البحث">
+                            مسح
+                        </button>
+                    </div>
+                    <div id="inv-reader"></div>
+                    <div id="inv-barcode-card-result"></div>
+                </div>
+
                 <div class="input-group">
                     <input type="text" id="search-inventory" class="input-field" placeholder="🔍 بحث سريع باسم المادة أو الباركود..." oninput="debouncedFilterInventory()">
                 </div>
@@ -1268,6 +1302,7 @@
         let currentFinTab = 'daily';
         let currentSlowType = 'week';
         let html5QrCode = null;
+        let invQrCode = null;
         let myWeeklyChart = null;
 
         let cashBalance = 0;
@@ -2212,7 +2247,127 @@
             document.getElementById('page-title').querySelector('span').innerText = 'إدارة المخزن بالكامل';
             inventoryDisplayLimit = 40;
             lastFilteredInventory = null;
+            const bSearch = document.getElementById('inv-barcode-search');
+            const bCard = document.getElementById('inv-barcode-card-result');
+            if (bSearch) bSearch.value = '';
+            if (bCard) bCard.innerHTML = '';
             renderInventory();
+        }
+
+        /* ==============================================================
+           بحث الباركود السريع داخل المخزن (نص + كاميرا)
+           ============================================================== */
+        function handleInventoryBarcodeKeydown(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleInventoryBarcodeSearch(true);
+            }
+        }
+
+        function handleInventoryBarcodeSearch(focusSelect = false) {
+            const inputEl = document.getElementById('inv-barcode-search');
+            const resultEl = document.getElementById('inv-barcode-card-result');
+            if (!inputEl || !resultEl) return;
+
+            const code = inputEl.value.trim();
+            if (!code) {
+                resultEl.innerHTML = '';
+                renderInventory(inventory);
+                return;
+            }
+
+            const exactItem = fastFindByBarcode(code);
+            const matchedList = inventory.filter(it =>
+                (it.barcode && String(it.barcode).toLowerCase().includes(code.toLowerCase())) ||
+                (it.name && it.name.toLowerCase().includes(code.toLowerCase()))
+            );
+
+            if (exactItem) {
+                const badgeClass = exactItem.qty <= 5 ? 'badge-low-stock' : 'badge-stock';
+                const ownerActions = loggedUserRole === 'owner' ? `
+                    <div style="display:flex; gap:6px; margin-top:8px;">
+                        <button onclick="openItemHistoryById(${exactItem.id})" style="background:#af52de; color:#fff; border:none; padding:7px 10px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; flex:1;">
+                            <i class="fa-solid fa-clock-rotate-left"></i> الحركة
+                        </button>
+                        <button onclick="openEditModal(${exactItem.id})" style="background:#007aff; color:#fff; border:none; padding:7px 10px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; flex:1;">
+                            <i class="fa-solid fa-pen-to-square"></i> تعديل
+                        </button>
+                        <button onclick="deleteInventoryItem(${exactItem.id})" style="background:#ff3b30; color:#fff; border:none; padding:7px 10px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; flex:1;">
+                            <i class="fa-solid fa-trash"></i> حذف
+                        </button>
+                    </div>
+                ` : '';
+
+                resultEl.innerHTML = `
+                    <div style="background:#ffffff; border:1px solid #93c5fd; border-radius:12px; padding:10px; margin-top:4px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <b style="font-size:14px; color:#1c1c1e;">${exactItem.name}</b>
+                            <span class="badge ${badgeClass}">الرصيد: ${exactItem.qty} قطعة</span>
+                        </div>
+                        <div style="font-size:12px; color:#555; margin-top:4px;">
+                            باركود: <b>${exactItem.barcode}</b> | تكلفة: <b>${exactItem.cost.toLocaleString()}</b> | بيع: <b style="color:#007aff;">${exactItem.sell.toLocaleString()} د.ع</b>
+                        </div>
+                        ${ownerActions}
+                    </div>
+                `;
+                renderInventory([exactItem]);
+                if (focusSelect) inputEl.select();
+            } else if (matchedList.length > 0) {
+                resultEl.innerHTML = `<div style="font-size:12px; color:#0056b3; font-weight:bold;">تم العثور على (${matchedList.length}) مادة مطابقة للباركود/الرمز:</div>`;
+                renderInventory(matchedList);
+            } else {
+                resultEl.innerHTML = `<div style="font-size:12px; color:#ff3b30; font-weight:bold; background:#fff5f5; padding:8px; border-radius:10px;">⚠️ لا توجد مادة مسجلة بهذا الباركود (${code}) في المخزن.</div>`;
+            }
+        }
+
+        function clearInventoryBarcodeSearch() {
+            const inputEl = document.getElementById('inv-barcode-search');
+            const resultEl = document.getElementById('inv-barcode-card-result');
+            if (inputEl) inputEl.value = '';
+            if (resultEl) resultEl.innerHTML = '';
+            renderInventory(inventory);
+        }
+
+        function toggleInventoryBarcodeCamera() {
+            const readerDiv = document.getElementById('inv-reader');
+            if (!readerDiv) return;
+
+            if (readerDiv.style.display === 'block') {
+                stopInventoryCamera();
+            } else {
+                readerDiv.style.display = 'block';
+                if (!invQrCode) {
+                    invQrCode = new Html5Qrcode("inv-reader");
+                }
+                invQrCode.start(
+                    { facingMode: "environment" },
+                    { fps: 15, qrbox: { width: 230, height: 230 } },
+                    (decodedText) => {
+                        const inputEl = document.getElementById('inv-barcode-search');
+                        if (inputEl) {
+                            inputEl.value = decodedText.trim();
+                            handleInventoryBarcodeSearch(false);
+                        }
+                        playWarningBeep();
+                        stopInventoryCamera();
+                    },
+                    () => {}
+                ).catch(err => {
+                    alert('تعذر فتح كاميرا المخزن: ' + err);
+                    readerDiv.style.display = 'none';
+                });
+            }
+        }
+
+        function stopInventoryCamera() {
+            const readerDiv = document.getElementById('inv-reader');
+            if (invQrCode && invQrCode.isScanning) {
+                invQrCode.stop().then(() => {
+                    if (readerDiv) readerDiv.style.display = 'none';
+                }).catch(() => {});
+            } else if (readerDiv) {
+                readerDiv.style.display = 'none';
+            }
         }
 
         function openNeedsScreen() {
@@ -2731,6 +2886,7 @@
 
         function showMainScreen() {
             stopCamera();
+            stopInventoryCamera();
             hideAllScreens();
             document.getElementById('main-screen').style.display = 'block';
             document.getElementById('back-btn').style.display = 'none';
@@ -3231,6 +3387,18 @@
 
             let waUrl = `https://wa.me/?text=${encodeURIComponent(waText)}`;
 
+            /* أزرار التعديل والحذف للمدير (المالك) فقط */
+            const managerControlsHtml = loggedUserRole === 'owner' ? `
+                <div style="display:flex; gap:10px;">
+                    <button type="button" class="btn-save" onclick="openEditInvoiceModal('${inv.id}')" style="background:#ff9500; flex:1;">
+                        <i class="fa-solid fa-pen-to-square"></i> تعديل الفاتورة
+                    </button>
+                    <button type="button" class="btn-save" onclick="deleteInvoiceById('${inv.id}')" style="background:#ff3b30; flex:1;">
+                        <i class="fa-solid fa-trash"></i> حذف الفاتورة
+                    </button>
+                </div>
+            ` : '';
+
             document.getElementById('modal-body').innerHTML = `
                 <div id="printable-receipt-area">
                     <div style="display: flex; justify-content: space-between; align-items: center;" class="no-print">
@@ -3281,6 +3449,7 @@
                 </div>
 
                 <div class="no-print" style="display:flex; flex-direction:column; gap:10px; margin-top:15px;">
+                    ${managerControlsHtml}
                     <div style="display:flex; gap:10px;">
                         <button class="btn-save" onclick="window.print()" style="background:#007aff; flex:1;">
                             <i class="fa-solid fa-print"></i> طباعة الفاتورة
@@ -3293,6 +3462,196 @@
                 </div>
             `;
             document.getElementById('app-modal').style.display = 'flex';
+        }
+
+        /* ==============================================================
+           عكس / تطبيق أثر الفاتورة على المخزن والصندوق والديون (للمدير)
+           ============================================================== */
+        function applyInvoiceEffectToSystem(inv, direction) {
+            // direction: +1 لتطبيق الفاتورة، -1 لإلغاء/عكس تأثيرها
+            if (!inv) return;
+
+            (inv.items || []).forEach(item => {
+                const invItem = (item.barcode ? fastFindByBarcode(item.barcode) : null) || fastFindByName(item.name);
+                if (!invItem) return;
+                const qty = parseInt(item.qty) || 0;
+
+                if (inv.type === 'purchases') {
+                    invItem.qty += direction * qty;
+                } else if (inv.type === 'sales') {
+                    if (inv.payType === 'return') {
+                        invItem.qty += direction * qty;
+                    } else {
+                        invItem.qty -= direction * qty;
+                    }
+                }
+            });
+
+            if (inv.payType === 'cash') {
+                if (inv.type === 'sales') cashBalance += direction * inv.amount;
+                else cashBalance -= direction * inv.amount;
+            } else if (inv.payType === 'credit') {
+                const partyName = (inv.customerName || '').trim().toLowerCase();
+                if (inv.type === 'sales') {
+                    let cust = customersDebt.find(c => c.name.toLowerCase() === partyName);
+                    if (!cust && direction === 1) {
+                        cust = { id: Date.now(), name: inv.customerName || 'زبون عام', phone: 'غير محدد', debt: 0, payments: [] };
+                        customersDebt.push(cust);
+                    }
+                    if (cust) cust.debt = Math.max(0, cust.debt + direction * inv.amount);
+                } else {
+                    let supp = suppliersDebt.find(s => s.name.toLowerCase() === partyName);
+                    if (!supp && direction === 1) {
+                        supp = { id: Date.now(), name: inv.customerName || 'مورد عام', phone: 'غير محدد', debt: 0, payments: [] };
+                        suppliersDebt.push(supp);
+                    }
+                    if (supp) supp.debt = Math.max(0, supp.debt + direction * inv.amount);
+                }
+            }
+        }
+
+        function deleteInvoiceById(invId) {
+            if (loggedUserRole !== 'owner') {
+                alert('عذراً، صلاحية حذف الفواتير مخصصة للمدير (المالك) فقط!');
+                return;
+            }
+            const inv = invoicesList.find(i => i.id === invId);
+            if (!inv) return;
+
+            if (!confirm(`هل أنت متأكد من حذف الفاتورة (${inv.id})؟\nسيتم عكس أثرها تلقائياً على المخزن والصندوق/الديون.`)) {
+                return;
+            }
+
+            applyInvoiceEffectToSystem(inv, -1);
+            invoicesList = invoicesList.filter(i => i.id !== invId);
+
+            logActivity('حذف فاتورة', `حذف الفاتورة رقم (${inv.id}) وتعديل المخزن والحسابات تلقائياً`, inv.amount);
+            saveDataToStorage();
+            updateCashDisplay();
+            renderInvoicesList();
+            closeModal();
+            alert(`تم حذف الفاتورة (${inv.id}) وتحديث المخزن والحسابات بنجاح.`);
+        }
+
+        function openEditInvoiceModal(invId) {
+            if (loggedUserRole !== 'owner') {
+                alert('عذراً، صلاحية تعديل الفواتير مخصصة للمدير (المالك) فقط!');
+                return;
+            }
+            const inv = invoicesList.find(i => i.id === invId);
+            if (!inv) return;
+
+            const itemsEditorHtml = (inv.items || []).map((it, idx) => `
+                <div style="background:#f8f8fa; border:1px solid #e5e5ea; border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:6px;">
+                    <div style="font-weight:800; font-size:13px; color:#1c1c1e;">#${idx + 1} ${it.name}</div>
+                    <div class="row-prices">
+                        <div class="input-group">
+                            <label style="font-size:11px;">الكمية</label>
+                            <input type="number" class="input-field edit-inv-qty" data-idx="${idx}" value="${it.qty}" min="1">
+                        </div>
+                        <div class="input-group">
+                            <label style="font-size:11px;">سعر الوحدة (د.ع)</label>
+                            <input type="number" class="input-field edit-inv-price" data-idx="${idx}" value="${it.price}" min="0">
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('modal-body').innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3 style="color:#ff9500; font-size:16px;"><i class="fa-solid fa-pen-to-square"></i> تعديل الفاتورة (${inv.id})</h3>
+                    <i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i>
+                </div>
+                <hr style="border:0; border-top:1px solid #e5e5ea;">
+
+                <div class="input-group">
+                    <label>اسم الزبون / المورد</label>
+                    <input type="text" id="edit-inv-customer" class="input-field" value="${inv.customerName || 'عام'}">
+                </div>
+
+                <div class="row-prices">
+                    <div class="input-group">
+                        <label>حالة الدفع</label>
+                        <select id="edit-inv-paytype" class="input-field">
+                            <option value="cash" ${inv.payType === 'cash' ? 'selected' : ''}>كاش</option>
+                            <option value="credit" ${inv.payType === 'credit' ? 'selected' : ''}>آجل</option>
+                            <option value="return" ${inv.payType === 'return' ? 'selected' : ''}>مسترجع</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>الخصم (د.ع)</label>
+                        <input type="number" id="edit-inv-discount" class="input-field" value="${inv.discount || 0}" min="0">
+                    </div>
+                </div>
+
+                <h4 style="font-size:13px; color:#3a3a3c; margin-top:4px;">مواد الفاتورة:</h4>
+                <div style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto;">
+                    ${itemsEditorHtml || '<div style="text-align:center; color:#8e8e93; font-size:12px;">لا توجد بنود قابلة للتعديل</div>'}
+                </div>
+
+                <div style="display:flex; gap:10px; margin-top:8px;">
+                    <button type="button" class="btn-save" onclick="saveInvoiceEdits('${inv.id}')" style="background:#34c759; flex:2;">
+                        <i class="fa-solid fa-floppy-disk"></i> حفظ التعديلات وتحديث المخزن
+                    </button>
+                    <button type="button" class="btn-save" onclick="showInvoiceDetails('${inv.id}')" style="background:#8e8e93; flex:1;">
+                        إلغاء
+                    </button>
+                </div>
+            `;
+            document.getElementById('app-modal').style.display = 'flex';
+        }
+
+        function saveInvoiceEdits(invId) {
+            if (loggedUserRole !== 'owner') {
+                alert('عذراً، صلاحية تعديل الفواتير مخصصة للمدير (المالك) فقط!');
+                return;
+            }
+            const inv = invoicesList.find(i => i.id === invId);
+            if (!inv) return;
+
+            // 1. إلغاء تأثير الفاتورة القديمة
+            applyInvoiceEffectToSystem(inv, -1);
+
+            // 2. تحديث بيانات الفاتورة والبنود
+            const newCustomer = (document.getElementById('edit-inv-customer')?.value || '').trim() || 'عام';
+            const newPayType = document.getElementById('edit-inv-paytype')?.value || inv.payType;
+            const newDiscount = Math.max(0, parseFloat(document.getElementById('edit-inv-discount')?.value) || 0);
+
+            const qtyInputs = document.querySelectorAll('.edit-inv-qty');
+            const priceInputs = document.querySelectorAll('.edit-inv-price');
+
+            if (inv.items && inv.items.length > 0) {
+                inv.items.forEach((it, idx) => {
+                    const qEl = Array.from(qtyInputs).find(el => parseInt(el.getAttribute('data-idx')) === idx);
+                    const pEl = Array.from(priceInputs).find(el => parseInt(el.getAttribute('data-idx')) === idx);
+                    const updatedQty = qEl ? Math.max(1, parseInt(qEl.value) || it.qty) : it.qty;
+                    const updatedPrice = pEl ? Math.max(0, parseFloat(pEl.value) || 0) : it.price;
+                    it.qty = updatedQty;
+                    it.price = updatedPrice;
+                    it.total = updatedQty * updatedPrice;
+                });
+            }
+
+            const subtotal = (inv.items || []).reduce((s, it) => s + it.total, 0);
+            const taxable = Math.max(0, subtotal - newDiscount);
+            const taxAmount = inv.tax || 0;
+            const newTotal = taxable + taxAmount;
+
+            inv.customerName = newCustomer;
+            inv.payType = newPayType;
+            inv.status = newPayType === 'cash' ? 'كاش' : (newPayType === 'credit' ? 'آجل' : 'مسترجع');
+            inv.discount = newDiscount;
+            inv.amount = newTotal;
+
+            // 3. تطبيق تأثير الفاتورة المعدلة
+            applyInvoiceEffectToSystem(inv, 1);
+
+            logActivity('تعديل فاتورة', `تم تعديل الفاتورة (${inv.id}) للطرف [${inv.customerName}] وتحديث المخزن والحسابات`, inv.amount);
+            saveDataToStorage();
+            updateCashDisplay();
+            renderInvoicesList();
+            showInvoiceDetails(inv.id);
+            alert(`تم حفظ تعديلات الفاتورة (${inv.id}) وتحديث المخزن والحسابات بنجاح!`);
         }
 
         function payInvoice(invId) {
@@ -4144,17 +4503,17 @@
                     <div class="input-group"><label>اسم المورد / المذخر</label><input type="text" id="supp-name" class="input-field" placeholder="مذخر الدواء الحديث"></div>
                     <div class="input-group"><label>رقم الهاتف</label><input type="text" id="supp-phone" class="input-field" placeholder="07800000000"></div>
                     <div class="input-group"><label>المبلغ المستحق للمورد (د.ع)</label><input type="number" id="supp-amount" class="input-field" placeholder="0.00"></div>
-                    <button class="btn-save" onclick="saveNewSupplierDebt()">حفظ حساب المورد</button>
+                    <button class="btn-save" style="background:#34c759;" onclick="saveNewSupplierDebt()">حفظ حساب المورد</button>
                 `;
             } else {
                 document.getElementById('modal-body').innerHTML = `
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <h3 style="font-size:16px;">إضافة دين / حساب زبون جديد</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i>
+                        <h3 style="font-size:16px;">إضافة حساب / دين زبون جديد</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i>
                     </div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                    <div class="input-group"><label>اسم الزبون</label><input type="text" id="cust-name" class="input-field" placeholder="محمد علي"></div>
+                    <div class="input-group"><label>اسم الزبون</label><input type="text" id="cust-name" class="input-field" placeholder="علي حسن"></div>
                     <div class="input-group"><label>رقم الهاتف</label><input type="text" id="cust-phone" class="input-field" placeholder="07800000000"></div>
-                    <div class="input-group"><label>المبلغ المطلوب (د.ع)</label><input type="number" id="cust-amount" class="input-field" placeholder="0.00"></div>
-                    <button class="btn-save" onclick="saveNewCustomerDebt()">حفظ دين الزبون</button>
+                    <div class="input-group"><label>المبلغ الآجل (د.ع)</label><input type="number" id="cust-amount" class="input-field" placeholder="0.00"></div>
+                    <button class="btn-save" style="background:#007aff;" onclick="saveNewCustomerDebt()">حفظ حساب الزبون</button>
                 `;
             }
             document.getElementById('app-modal').style.display = 'flex';
@@ -4162,176 +4521,151 @@
 
         function saveNewExpense() {
             const title = document.getElementById('exp-title').value.trim();
-            const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
+            const amount = parseFloat(document.getElementById('exp-amount').value);
             if (title && amount > 0) {
-                expensesList.push({ id: Date.now(), title, amount, date: new Date().toISOString().split('T')[0] });
+                let todayStr = new Date().toISOString().split('T')[0];
+                expensesList.unshift({ id: Date.now(), title, amount, date: todayStr });
                 cashBalance -= amount;
-                logActivity('تسجيل مصروف', `صرف مبلغ (${amount.toLocaleString()} د.ع) تحت عنوان: (${title})`, amount);
+                logActivity('تسجيل مصروف', `تم تسجيل مصروف (${title}) بمبلغ (${amount.toLocaleString()} د.ع) وخصمه من الصندوق`, amount);
                 saveDataToStorage();
                 updateCashDisplay();
                 renderAccountsTab('expenses');
                 closeModal();
             } else {
-                alert('يرجى كتابة عنوان المصروف والمبلغ بشكل صحيح!');
+                alert('يرجى إدخال عنوان المصروف والمبلغ بشكل صحيح!');
             }
         }
 
         function saveNewCustomerDebt() {
             const name = document.getElementById('cust-name').value.trim();
-            const phone = document.getElementById('cust-phone').value.trim() || 'غير متوفر';
-            const debt = parseFloat(document.getElementById('cust-amount').value) || 0;
+            const phone = document.getElementById('cust-phone').value.trim() || 'غير محدد';
+            const debt = parseFloat(document.getElementById('cust-amount').value);
             if (name && debt > 0) {
                 customersDebt.push({ id: Date.now(), name, phone, debt, payments: [] });
-                logActivity('إضافة دين زبون', `تسجيل دين جديد على الزبون (${name}) بمبلغ (${debt.toLocaleString()} د.ع)`, debt);
+                logActivity('إضافة دين زبون', `تم تسجيل حساب آجل جديد للزبون (${name}) بمبلغ (${debt.toLocaleString()} د.ع)`, debt);
                 saveDataToStorage();
                 renderAccountsTab('customers');
                 closeModal();
             } else {
-                alert('يرجى كتابة اسم الزبون والمبلغ بشكل صحيح!');
+                alert('يرجى إدخال اسم الزبون وقيمة الدين!');
             }
         }
 
         function saveNewSupplierDebt() {
             const name = document.getElementById('supp-name').value.trim();
-            const phone = document.getElementById('supp-phone').value.trim() || 'غير متوفر';
-            const debt = parseFloat(document.getElementById('supp-amount').value) || 0;
+            const phone = document.getElementById('supp-phone').value.trim() || 'غير محدد';
+            const debt = parseFloat(document.getElementById('supp-amount').value);
             if (name && debt > 0) {
                 suppliersDebt.push({ id: Date.now(), name, phone, debt, payments: [] });
-                logActivity('إضافة دين مورد', `تسجيل مستحق جديد للمورد (${name}) بمبلغ (${debt.toLocaleString()} د.ع)`, debt);
+                logActivity('إضافة دين مورد', `تم تسجيل حساب آجل جديد للمورد (${name}) بمبلغ (${debt.toLocaleString()} د.ع)`, debt);
                 saveDataToStorage();
                 renderAccountsTab('suppliers');
                 closeModal();
             } else {
-                alert('يرجى كتابة اسم المورد والمبلغ بشكل صحيح!');
+                alert('يرجى إدخال اسم المورد وقيمة الدين!');
             }
         }
 
-        function payCustomerDebtModal(id) {
-            const cust = customersDebt.find(c => c.id === id);
+        function payCustomerDebtModal(custId) {
+            const cust = customersDebt.find(c => c.id === custId);
             if (!cust) return;
             document.getElementById('modal-body').innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <h3 style="font-size:16px;">تسديد دين الزبون: ${cust.name}</h3>
-                    <i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i>
+                    <h3 style="font-size:16px;">تسديد دفعة من دين: ${cust.name}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i>
                 </div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                <div class="summary-row" style="margin-bottom:8px;">
-                    <span>الدين المتبقي الحالي:</span>
-                    <strong style="color:#ff3b30;">${cust.debt.toLocaleString()} د.ع</strong>
-                </div>
-                <div class="input-group">
-                    <label>المبلغ المراد تسديده الآن (د.ع)</label>
-                    <input type="number" id="pay-cust-amount" class="input-field" placeholder="0.00">
-                </div>
-                <button class="btn-save" onclick="confirmPartialPayCustomerDebt(${cust.id})"><i class="fa-solid fa-check"></i> تأكيد التسديد وإدخال الكاش للصندوق</button>
+                <p style="font-size:13px;">الدين المتبقي حالياً: <b style="color:#ff3b30;">${cust.debt.toLocaleString()} د.ع</b></p>
+                <div class="input-group"><label>المبلغ المسدد (د.ع)</label><input type="number" id="pay-amount-in" class="input-field" placeholder="${cust.debt}"></div>
+                <button class="btn-save" onclick="processCustomerPayment(${cust.id})"><i class="fa-solid fa-check-circle"></i> تأكيد التسديد وإضافة للصندوق</button>
             `;
             document.getElementById('app-modal').style.display = 'flex';
         }
 
-        function confirmPartialPayCustomerDebt(id) {
-            const cust = customersDebt.find(c => c.id === id);
-            if (!cust) return;
-            const amount = parseFloat(document.getElementById('pay-cust-amount').value) || 0;
-            if (amount <= 0 || amount > cust.debt) {
-                alert('يرجى إدخال مبلغ تسديد صحيح (لا يمكن أن يتجاوز الدين المتبقي)!');
-                return;
+        function processCustomerPayment(custId) {
+            const cust = customersDebt.find(c => c.id === custId);
+            const payVal = parseFloat(document.getElementById('pay-amount-in').value);
+            if (cust && payVal > 0 && payVal <= cust.debt) {
+                cust.debt -= payVal;
+                cashBalance += payVal;
+                let todayStr = new Date().toISOString().split('T')[0];
+                if(!cust.payments) cust.payments = [];
+                cust.payments.push({ amount: payVal, date: todayStr });
+                logActivity('تسديد زبون', `تسديد مبلغ (${payVal.toLocaleString()} د.ع) من دين الزبون (${cust.name}) وإضافته للصندوق`, payVal);
+                saveDataToStorage();
+                updateCashDisplay();
+                renderAccountsTab('customers');
+                closeModal();
+                alert('تم تسديد المبلغ بنجاح!');
+            } else {
+                alert('يرجى إدخال مبلغ صحيح لا يتجاوز قيمة الدين المتبقي!');
             }
-
-            cust.debt -= amount;
-            if (!cust.payments) cust.payments = [];
-            cust.payments.push({ amount: amount, date: getFormattedTodayDate() });
-
-            cashBalance += amount;
-            logActivity('تسديد دين جزئي', `تسديد مبلغ (${amount.toLocaleString()} د.ع) من حساب الزبون (${cust.name})`, amount);
-            saveDataToStorage();
-            updateCashDisplay();
-            renderAccountsTab('customers');
-            closeModal();
-            alert('تم تسجيل الدفعة بنجاح وتحديث الصندوق وديون الزبون!');
         }
 
-        function paySupplierDebtModal(id) {
-            const supp = suppliersDebt.find(s => s.id === id);
+        function paySupplierDebtModal(suppId) {
+            const supp = suppliersDebt.find(s => s.id === suppId);
             if (!supp) return;
             document.getElementById('modal-body').innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <h3 style="font-size:16px;">تسديد للمورد / المذخر: ${supp.name}</h3>
-                    <i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i>
+                    <h3 style="font-size:16px;">تسديد للمورد: ${supp.name}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i>
                 </div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                <div class="summary-row" style="margin-bottom:8px;">
-                    <span>المبلغ المستحق للمورد:</span>
-                    <strong style="color:#ff3b30;">${supp.debt.toLocaleString()} د.ع</strong>
-                </div>
-                <div class="input-group">
-                    <label>المبلغ المدفوع للمورد الآن (د.ع)</label>
-                    <input type="number" id="pay-supp-amount" class="input-field" placeholder="0.00">
-                </div>
-                <button class="btn-save" onclick="confirmPaySupplierDebt(${supp.id})"><i class="fa-solid fa-check"></i> خصم من الصندوق وتأكيد السداد للمورد</button>
+                <p style="font-size:13px;">الدين المستحق للمورد حالياً: <b style="color:#ff3b30;">${supp.debt.toLocaleString()} د.ع</b></p>
+                <div class="input-group"><label>المبلغ المسدد للمورد (د.ع)</label><input type="number" id="pay-supp-amount-in" class="input-field" placeholder="${supp.debt}"></div>
+                <button class="btn-save" style="background:#34c759;" onclick="processSupplierPayment(${supp.id})"><i class="fa-solid fa-check-circle"></i> تأكيد التسديد وخصمه من الصندوق</button>
             `;
             document.getElementById('app-modal').style.display = 'flex';
         }
 
-        function confirmPaySupplierDebt(id) {
-            const supp = suppliersDebt.find(s => s.id === id);
-            if (!supp) return;
-            const amount = parseFloat(document.getElementById('pay-supp-amount').value) || 0;
-            if (amount <= 0 || amount > supp.debt) {
-                alert('يرجى إدخال مبلغ سداد صحيح!');
-                return;
+        function processSupplierPayment(suppId) {
+            const supp = suppliersDebt.find(s => s.id === suppId);
+            const payVal = parseFloat(document.getElementById('pay-supp-amount-in').value);
+            if (supp && payVal > 0 && payVal <= supp.debt) {
+                supp.debt -= payVal;
+                cashBalance -= payVal;
+                let todayStr = new Date().toISOString().split('T')[0];
+                if(!supp.payments) supp.payments = [];
+                supp.payments.push({ amount: payVal, date: todayStr });
+                logActivity('تسديد مورد', `تسديد مبلغ (${payVal.toLocaleString()} د.ع) للمورد (${supp.name}) وخصمه من الصندوق`, payVal);
+                saveDataToStorage();
+                updateCashDisplay();
+                renderAccountsTab('suppliers');
+                closeModal();
+                alert('تم تسديد المبلغ للمورد وخصمه من الصندوق بنجاح!');
+            } else {
+                alert('يرجى إدخال مبلغ صحيح لا يتجاوز قيمة الدين المستحق!');
             }
-
-            supp.debt -= amount;
-            if (!supp.payments) supp.payments = [];
-            supp.payments.push({ amount: amount, date: getFormattedTodayDate() });
-
-            cashBalance -= amount;
-            logActivity('سداد للمورد', `دفع مبلغ (${amount.toLocaleString()} د.ع) للمورد (${supp.name})`, amount);
-            saveDataToStorage();
-            updateCashDisplay();
-            renderAccountsTab('suppliers');
-            closeModal();
-            alert('تم تسجيل الدفع للمورد وخصم المبلغ من الصندوق بنجاح!');
         }
 
         function openCashActionModal(type) {
-            const isDeposit = type === 'deposit';
+            const title = type === 'deposit' ? 'إيداع سيولة في الصندوق' : 'سحب مبلغ من الصندوق';
             document.getElementById('modal-body').innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <h3 style="font-size:16px;">${isDeposit ? 'إيداع سيولة في الصندوق' : 'سحب كاش من الصندوق'}</h3>
-                    <i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i>
+                    <h3 style="font-size:16px;">${title}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i>
                 </div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                <div class="input-group">
-                    <label>المبلغ (د.ع)</label>
-                    <input type="number" id="cash-action-amount" class="input-field" placeholder="0.00">
-                </div>
-                <div class="input-group">
-                    <label>ملاحظة / سبب ${isDeposit ? 'الإيداع' : 'السحب'}</label>
-                    <input type="text" id="cash-action-note" class="input-field" placeholder="مثال: رأس مال إضافي، مسحوبات...">
-                </div>
-                <button class="btn-save" style="background:${isDeposit ? '#34c759' : '#ff3b30'};" onclick="confirmCashAction('${type}')">
-                    تأكيد ${isDeposit ? 'الإيداع' : 'السحب'}
-                </button>
+                <div class="input-group"><label>المبلغ (د.ع)</label><input type="number" id="cash-amount-in" class="input-field" placeholder="0.00"></div>
+                <div class="input-group"><label>السبب / ملاحظة</label><input type="text" id="cash-note-in" class="input-field" placeholder="إيداع افتتاحي / مصاريف"></div>
+                <button class="btn-save" onclick="executeCashAction('${type}')"><i class="fa-solid fa-check"></i> تأكيد العملية</button>
             `;
             document.getElementById('app-modal').style.display = 'flex';
         }
 
-        function confirmCashAction(type) {
-            const amount = parseFloat(document.getElementById('cash-action-amount').value) || 0;
-            const note = document.getElementById('cash-action-note').value.trim() || 'بدون ملاحظات';
-            if (amount <= 0) {
-                alert('يرجى إدخال مبلغ صحيح!');
-                return;
-            }
-            if (type === 'deposit') {
-                cashBalance += amount;
-                logActivity('إيداع سيولة', `إيداع مبلغ (${amount.toLocaleString()} د.ع) - ملاحظة: ${note}`, amount);
+        function executeCashAction(type) {
+            const val = parseFloat(document.getElementById('cash-amount-in').value);
+            const note = document.getElementById('cash-note-in').value.trim() || (type === 'deposit' ? 'إيداع يدوي' : 'سحب يدوي');
+            if (val > 0) {
+                if (type === 'deposit') {
+                    cashBalance += val;
+                    logActivity('إيداع صندوق', `${note} - مبلغ (${val.toLocaleString()} د.ع)`, val);
+                } else {
+                    if(val > cashBalance) { alert('عفواً، الرصيد غير كافٍ للسحب!'); return; }
+                    cashBalance -= val;
+                    logActivity('سحب صندوق', `${note} - مبلغ (${val.toLocaleString()} د.ع)`, val);
+                }
+                saveDataToStorage();
+                updateCashDisplay();
+                closeModal();
+                alert('تمت العملية وتحديث الصندوق بنجاح!');
             } else {
-                cashBalance -= amount;
-                logActivity('سحب كاش', `سحب مبلغ (${amount.toLocaleString()} د.ع) - ملاحظة: ${note}`, amount);
+                alert('يرجى إدخال مبلغ صحيح!');
             }
-            saveDataToStorage();
-            updateCashDisplay();
-            closeModal();
-            alert('تم تحديث رصيد الصندوق بنجاح!');
         }
 
         function toggleContinuousCamera() {
@@ -4348,53 +4682,15 @@
                     { fps: 15, qrbox: { width: 230, height: 230 } },
                     (decodedText) => {
                         const now = Date.now();
-                        if (decodedText === lastScannedCode && (now - lastScanTime) < 1500) {
-                            return;
-                        }
+                        if (decodedText === lastScannedCode && (now - lastScanTime) < 1200) return;
                         lastScannedCode = decodedText;
                         lastScanTime = now;
 
                         document.getElementById('barcode-input').value = decodedText;
                         autoFillFromBarcode();
-                        
-                        let nameVal = document.getElementById('item-name-input').value;
-                        let sellVal = parseFloat(document.getElementById('sell-price-input').value) || 0;
-                        let costVal = parseFloat(document.getElementById('cost-price-input').value) || 0;
-                        let priceVal = currentMode === 'purchases' ? costVal : sellVal;
-
-                        if (nameVal && (priceVal > 0 || currentMode === 'purchases')) {
-                            let existing = currentCart.find(i => i.name.toLowerCase() === nameVal.toLowerCase());
-                            if (existing) {
-                                existing.qty += 1;
-                                existing.total = existing.qty * existing.price;
-                            } else {
-                                currentCart.push({
-                                    seq: currentCart.length + 1,
-                                    barcode: decodedText,
-                                    name: nameVal,
-                                    qty: 1,
-                                    cost: costVal,
-                                    sell: sellVal,
-                                    price: priceVal,
-                                    total: priceVal,
-                                    priceLocked: true
-                                });
-                            }
-                            renderCartTable();
-                            
-                            try {
-                                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                                const osc = ctx.createOscillator();
-                                const gain = ctx.createGain();
-                                osc.connect(gain); gain.connect(ctx.destination);
-                                osc.frequency.value = 880; gain.gain.value = 0.1;
-                                osc.start(); setTimeout(() => { osc.stop(); }, 100);
-                            } catch(e) {}
-                        }
-                        
-                        stopCamera();
+                        playWarningBeep();
                     },
-                    () => {}
+                    (errorMessage) => {}
                 ).catch(err => {
                     alert('تعذر فتح الكاميرا: ' + err);
                     readerDiv.style.display = 'none';
@@ -4407,7 +4703,7 @@
             if (html5QrCode && html5QrCode.isScanning) {
                 html5QrCode.stop().then(() => {
                     readerDiv.style.display = 'none';
-                }).catch(err => console.log(err));
+                }).catch(err => {});
             } else {
                 readerDiv.style.display = 'none';
             }
@@ -4415,7 +4711,6 @@
 
         function closeModal() {
             document.getElementById('app-modal').style.display = 'none';
-            document.getElementById('modal-body').innerHTML = '';
         }
     </script>
 </body>
