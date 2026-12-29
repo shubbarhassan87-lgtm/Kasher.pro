@@ -640,7 +640,6 @@
             gap: 8px;
         }
 
-        /* إصلاح تعارض الطباعة */
         .printable-target {
             display: none;
         }
@@ -733,7 +732,6 @@
             </div>
         </div>
 
-        <!-- شريط مبيعات اليوم في أعلى التطبيق + رفع تقرير واتساب أونلاين -->
         <div class="daily-sales-top-bar" id="daily-sales-top-bar">
             <div class="daily-sales-summary-text">
                 <span class="daily-sales-label"><i class="fa-solid fa-chart-line"></i> مبيعات اليوم (<span id="top-bar-date"></span>)</span>
@@ -1169,7 +1167,6 @@
                 </div>
             </div>
 
-            <!-- قسم تقارير الأرباح (يومي - شهري - سنوي) -->
             <div class="reports-card" style="border: 2px solid #16a34a; background: linear-gradient(135deg, #f0fdf4, #ffffff);">
                 <h3 style="font-size: 16px; color: #15803d;"><i class="fa-solid fa-sack-dollar" style="color:#16a34a;"></i> تقارير الأرباح التفصيلية (COGS وصافي الربح)</h3>
                 <p style="font-size: 12px; color: #555;">يحسب الربح الفعلي بناءً على سعر التكلفة المسجل في الفواتير أو المخزن مطروحاً منه المرتجعات والمصاريف.</p>
@@ -1464,6 +1461,10 @@
         let activitiesLog = [];
         let cashReconciliations = [];
 
+        function normalizeKey(val) {
+            return String(val || '').trim().toLowerCase();
+        }
+
         async function hashPasswordSHA256(plainText) {
             if (!window.crypto || !window.crypto.subtle) return plainText;
             const encoder = new TextEncoder();
@@ -1519,21 +1520,25 @@
             nameIndex.clear();
             for (let i = 0; i < inventory.length; i++) {
                 const item = inventory[i];
-                if (item.barcode) barcodeIndex.set(String(item.barcode).trim().toLowerCase(), item);
-                if (item.name) nameIndex.set(String(item.name).trim().toLowerCase(), item);
+                const bKey = normalizeKey(item.barcode);
+                const nKey = normalizeKey(item.name);
+                if (bKey && !barcodeIndex.has(bKey)) barcodeIndex.set(bKey, item);
+                if (nKey && !nameIndex.has(nKey)) nameIndex.set(nKey, item);
             }
         }
 
         function fastFindByBarcode(code) {
-            if (!code) return null;
-            if (barcodeIndex.size !== inventory.length) rebuildInventoryIndexes();
-            return barcodeIndex.get(String(code).trim().toLowerCase()) || null;
+            const key = normalizeKey(code);
+            if (!key) return null;
+            if (barcodeIndex.size === 0 && inventory.length > 0) rebuildInventoryIndexes();
+            return barcodeIndex.get(key) || inventory.find(i => normalizeKey(i.barcode) === key) || null;
         }
 
         function fastFindByName(name) {
-            if (!name) return null;
-            if (nameIndex.size !== inventory.length) rebuildInventoryIndexes();
-            return nameIndex.get(String(name).trim().toLowerCase()) || null;
+            const key = normalizeKey(name);
+            if (!key) return null;
+            if (nameIndex.size === 0 && inventory.length > 0) rebuildInventoryIndexes();
+            return nameIndex.get(key) || inventory.find(i => normalizeKey(i.name) === key) || null;
         }
 
         function playWarningBeep() {
@@ -2042,15 +2047,15 @@
                 return;
             }
 
-            let existingCartItem = currentCart.find(i => i.name.toLowerCase() === item.name.toLowerCase() && i.priceLocked);
+            let existingCartItem = currentCart.find(i => normalizeKey(i.name) === normalizeKey(item.name) && i.priceLocked);
             if (existingCartItem) {
                 existingCartItem.qty += 1;
                 existingCartItem.total = existingCartItem.qty * existingCartItem.price;
             } else {
                 currentCart.push({
                     seq: currentCart.length + 1,
-                    barcode: item.barcode || '',
-                    name: item.name,
+                    barcode: (item.barcode || '').trim(),
+                    name: item.name.trim(),
                     qty: 1,
                     cost: item.cost,
                     sell: item.sell,
@@ -2095,12 +2100,12 @@
                 return; 
             }
 
-            const lowerVal = inputVal.toLowerCase();
+            const lowerVal = normalizeKey(inputVal);
             const matchedItems = [];
             for (let i = 0; i < inventory.length && matchedItems.length < 8; i++) {
                 const it = inventory[i];
                 if (it.name) {
-                    const lowerName = it.name.toString().trim().toLowerCase();
+                    const lowerName = normalizeKey(it.name);
                     if (lowerName.startsWith(lowerVal) || lowerName.includes(lowerVal)) matchedItems.push(it);
                 }
             }
@@ -2171,13 +2176,6 @@
                 }
                 setPriceInputsLockState(loggedUserRole === 'warehouse');
 
-                let existingInCart = currentCart.find(c => c.name.toLowerCase() === item.name.toLowerCase());
-                if (existingInCart) {
-                    existingInCart.qty += 1;
-                    existingInCart.total = existingInCart.qty * existingInCart.price;
-                    renderCartTable();
-                }
-                
                 hint.style.color = '#007aff';
                 hint.innerHTML = `✓ مادة مسجلة مسبقاً | الرصيد المتوفر: <b>${item.qty} قطعة</b>`;
                 if (item.qty <= 5) playWarningBeep();
@@ -2398,11 +2396,14 @@
             document.getElementById('page-title').querySelector('span').innerText = 'إدارة المخزن بالكامل';
             inventoryDisplayLimit = 40;
             lastFilteredInventory = null;
+            rebuildInventoryIndexes();
+            const searchInput = document.getElementById('search-inventory');
             const bSearch = document.getElementById('inv-barcode-search');
             const bCard = document.getElementById('inv-barcode-card-result');
+            if (searchInput) searchInput.value = '';
             if (bSearch) bSearch.value = '';
             if (bCard) bCard.innerHTML = '';
-            renderInventory();
+            renderInventory(inventory);
         }
 
         function handleInventoryBarcodeKeydown(e) {
@@ -2426,8 +2427,8 @@
 
             const exactItem = fastFindByBarcode(code);
             const matchedList = inventory.filter(it =>
-                (it.barcode && String(it.barcode).toLowerCase().includes(code.toLowerCase())) ||
-                (it.name && it.name.toLowerCase().includes(code.toLowerCase()))
+                (it.barcode && normalizeKey(it.barcode).includes(normalizeKey(code))) ||
+                (it.name && normalizeKey(it.name).includes(normalizeKey(code)))
             );
 
             if (exactItem) {
@@ -2532,10 +2533,10 @@
 
             let soldItemNames = new Set();
             invoicesList.filter(inv => inv.type === 'sales' && inv.date >= limitDateStr).forEach(inv => {
-                if (inv.items) inv.items.forEach(it => soldItemNames.add(it.name.trim().toLowerCase()));
+                if (inv.items) inv.items.forEach(it => soldItemNames.add(normalizeKey(it.name)));
             });
 
-            let slowItems = inventory.filter(item => !soldItemNames.has(item.name.trim().toLowerCase()) && item.qty > 0);
+            let slowItems = inventory.filter(item => !soldItemNames.has(normalizeKey(item.name)) && item.qty > 0);
             if (slowItems.length === 0) {
                 container.innerHTML = `<div style="text-align:center; color:#8e8e93; padding:15px; font-size:12px;">ممتاز! لا توجد مواد راكدة أو قليلة الحركة خلال ${type === 'week' ? 'الأسبوع الأخير' : 'الشهر الأخير'}.</div>`;
                 return;
@@ -2566,10 +2567,10 @@
 
             let soldItemNames = new Set();
             invoicesList.filter(inv => inv.type === 'sales' && inv.date >= limitDateStr).forEach(inv => {
-                if (inv.items) inv.items.forEach(it => soldItemNames.add(it.name.trim().toLowerCase()));
+                if (inv.items) inv.items.forEach(it => soldItemNames.add(normalizeKey(it.name)));
             });
 
-            let slowItems = inventory.filter(item => !soldItemNames.has(item.name.trim().toLowerCase()) && item.qty > 0);
+            let slowItems = inventory.filter(item => !soldItemNames.has(normalizeKey(item.name)) && item.qty > 0);
             let rowsHtml = slowItems.map((it, i) => `
                 <tr>
                     <td style="padding:8px; border-bottom:1px solid #ddd;">${i+1}</td>
@@ -3131,7 +3132,7 @@
                 }
             }
 
-            let existingCartItem = currentCart.find(i => i.name.toLowerCase() === name.toLowerCase() && i.price === price);
+            let existingCartItem = currentCart.find(i => normalizeKey(i.name) === normalizeKey(name) && i.price === price);
             if (existingCartItem) {
                 existingCartItem.qty += qty;
                 existingCartItem.total = existingCartItem.qty * existingCartItem.price;
@@ -3240,20 +3241,40 @@
 
             invoicesList.unshift(newInvoice);
 
+            rebuildInventoryIndexes();
             currentCart.forEach((cItem, idx) => {
-                let invItem = (cItem.barcode ? fastFindByBarcode(cItem.barcode) : null) || fastFindByName(cItem.name);
+                const cleanName = (cItem.name || '').trim();
+                const cleanBarcode = (cItem.barcode || '').trim();
+                const qtyVal = parseInt(cItem.qty) || 0;
+                const costVal = parseFloat(cItem.cost) || 0;
+                const sellVal = parseFloat(cItem.sell) || 0;
+
+                let invItem = (cleanBarcode ? fastFindByBarcode(cleanBarcode) : null) || fastFindByName(cleanName);
+
                 if (currentMode === 'purchases') {
                     if (invItem) {
-                        invItem.qty += cItem.qty;
-                        if (cItem.cost > 0) invItem.cost = cItem.cost;
-                        if (cItem.sell > 0) invItem.sell = cItem.sell;
-                        if (cItem.barcode) invItem.barcode = cItem.barcode;
+                        invItem.qty = (parseInt(invItem.qty) || 0) + qtyVal;
+                        if (costVal > 0) invItem.cost = costVal;
+                        if (sellVal > 0) invItem.sell = sellVal;
+                        if (cleanBarcode) invItem.barcode = cleanBarcode;
+                        if (cleanName) invItem.name = cleanName;
                     } else {
-                        inventory.push({ id: Date.now() + idx, name: cItem.name.trim(), qty: cItem.qty, cost: cItem.cost, sell: cItem.sell, barcode: cItem.barcode || '' });
+                        inventory.unshift({
+                            id: Date.now() + idx,
+                            name: cleanName,
+                            qty: qtyVal,
+                            cost: costVal,
+                            sell: sellVal,
+                            barcode: cleanBarcode
+                        });
                     }
+                    rebuildInventoryIndexes();
                 } else if (currentMode === 'sales') {
-                    if (currentPayType === 'return') { if (invItem) invItem.qty += cItem.qty; }
-                    else { if (invItem) invItem.qty -= cItem.qty; }
+                    if (currentPayType === 'return') {
+                        if (invItem) invItem.qty = (parseInt(invItem.qty) || 0) + qtyVal;
+                    } else {
+                        if (invItem) invItem.qty = (parseInt(invItem.qty) || 0) - qtyVal;
+                    }
                 }
             });
 
@@ -3265,11 +3286,11 @@
                 updateCashDisplay();
             } else if (currentPayType === 'credit') {
                 if (currentMode === 'sales') {
-                    let existingCust = customersDebt.find(c => c.name.toLowerCase() === customerName.toLowerCase());
+                    let existingCust = customersDebt.find(c => normalizeKey(c.name) === normalizeKey(customerName));
                     if (existingCust) existingCust.debt += total;
                     else customersDebt.push({ id: Date.now(), name: customerName, phone: 'غير محدد', debt: total, payments: [] });
                 } else {
-                    let existingSupp = suppliersDebt.find(s => s.name.toLowerCase() === customerName.toLowerCase());
+                    let existingSupp = suppliersDebt.find(s => normalizeKey(s.name) === normalizeKey(customerName));
                     if (existingSupp) existingSupp.debt += total;
                     else suppliersDebt.push({ id: Date.now(), name: customerName, phone: 'غير محدد', debt: total, payments: [] });
                 }
@@ -3391,12 +3412,12 @@
             if (!container) return;
             container.innerHTML = '';
 
-            const query = (document.getElementById('invoice-search-input')?.value || '').trim().toLowerCase();
+            const query = normalizeKey(document.getElementById('invoice-search-input')?.value || '');
             const nameMatchedInvoices = invoicesList.filter(inv => {
                 if (!query) return true;
-                return String(inv.customerName || '').toLowerCase().includes(query) ||
-                       String(inv.id || '').toLowerCase().includes(query) ||
-                       String(inv.cashier || '').toLowerCase().includes(query);
+                return normalizeKey(inv.customerName).includes(query) ||
+                       normalizeKey(inv.id).includes(query) ||
+                       normalizeKey(inv.cashier).includes(query);
             });
 
             const salesCash = nameMatchedInvoices.filter(i => i.type === 'sales' && i.payType === 'cash');
@@ -3527,16 +3548,16 @@
             if (inv.payType === 'cash') {
                 cashBalance += (inv.type === 'sales' ? direction * inv.amount : -direction * inv.amount);
             } else if (inv.payType === 'credit') {
-                const partyName = (inv.customerName || '').trim().toLowerCase();
+                const partyName = normalizeKey(inv.customerName);
                 if (inv.type === 'sales') {
-                    let cust = customersDebt.find(c => c.name.toLowerCase() === partyName);
+                    let cust = customersDebt.find(c => normalizeKey(c.name) === partyName);
                     if (!cust && direction === 1) {
                         cust = { id: Date.now(), name: inv.customerName || 'زبون عام', phone: 'غير محدد', debt: 0, payments: [] };
                         customersDebt.push(cust);
                     }
                     if (cust) cust.debt = Math.max(0, cust.debt + direction * inv.amount);
                 } else {
-                    let supp = suppliersDebt.find(s => s.name.toLowerCase() === partyName);
+                    let supp = suppliersDebt.find(s => normalizeKey(s.name) === partyName);
                     if (!supp && direction === 1) {
                         supp = { id: Date.now(), name: inv.customerName || 'مورد عام', phone: 'غير محدد', debt: 0, payments: [] };
                         suppliersDebt.push(supp);
@@ -3654,9 +3675,9 @@
         function payInvoice(invId) {
             let inv = invoicesList.find(i => i.id === invId);
             if (!inv) return;
-            const partyName = (inv.customerName || '').trim().toLowerCase();
+            const partyName = normalizeKey(inv.customerName);
             if (inv.type === 'sales') {
-                const cust = customersDebt.find(c => c.name.toLowerCase() === partyName);
+                const cust = customersDebt.find(c => normalizeKey(c.name) === partyName);
                 if (cust) {
                     if (!cust.payments) cust.payments = [];
                     cust.payments.unshift({ amount: Math.min(cust.debt, inv.amount), date: getFormattedTodayDate() });
@@ -3664,7 +3685,7 @@
                 }
                 inv.status = 'كاش (تم التسديد)'; inv.payType = 'cash'; cashBalance += inv.amount;
             } else {
-                const supp = suppliersDebt.find(s => s.name.toLowerCase() === partyName);
+                const supp = suppliersDebt.find(s => normalizeKey(s.name) === partyName);
                 if (supp) {
                     if (!supp.payments) supp.payments = [];
                     supp.payments.unshift({ amount: Math.min(supp.debt, inv.amount), date: getFormattedTodayDate() });
@@ -3752,7 +3773,7 @@
             let historyEvents = [];
             invoicesList.forEach(inv => {
                 if (inv.items) inv.items.forEach(it => {
-                    if (it.name.toLowerCase() === itemName.toLowerCase()) {
+                    if (normalizeKey(it.name) === normalizeKey(itemName)) {
                         historyEvents.push({
                             date: inv.date,
                             type: inv.type === 'purchases' ? 'شراء توريد' : (inv.payType === 'return' ? 'استرجاع مبيعات' : 'بيع مادة'),
@@ -3773,7 +3794,7 @@
                 `).join('');
 
             document.getElementById('modal-body').innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="color:#007aff; font-size:16px;"><i class="fa-solid fa-clock-rotate-left"></i> سجل حركة المادة: ${itemName}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; font-size:20px; color:#8e8e93;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
+                <div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="color:#007aff; font-size:16px;"><i class="fa-solid fa-clock-rotate-left"></i> سجل حركة المادة: ${itemName}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
                 <div style="max-height:350px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;">${eventsHtml}</div>
                 <button type="button" class="btn-save" style="background:#8e8e93;" onclick="closeModal()">إغلاق السجل</button>
             `;
@@ -3818,11 +3839,11 @@
         }
 
         function filterInventory() {
-            const query = document.getElementById('search-inventory').value.trim().toLowerCase();
+            const query = normalizeKey(document.getElementById('search-inventory').value);
             if (!query) { renderInventory(inventory); return; }
             renderInventory(inventory.filter(item =>
-                (item.name && item.name.toLowerCase().includes(query)) ||
-                (item.barcode && String(item.barcode).toLowerCase().includes(query))
+                (item.name && normalizeKey(item.name).includes(query)) ||
+                (item.barcode && normalizeKey(item.barcode).includes(query))
             ));
         }
 
@@ -4118,45 +4139,38 @@
                 let salesInvoices = invoicesList.filter(i => i.type === 'sales' && (!filterDate || i.date.startsWith(filterDate)));
                 if (!salesInvoices.length) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:25px;">لا توجد مبيعات مسجلة</div>'; return; }
                 salesInvoices.slice(0, 60).forEach(inv => {
-                    list.innerHTML += `<div class="report-stat-card"><div class="item-info"><span class="item-name">${inv.id}</span><span class="item-details">${inv.date} | ${inv.cashier || 'المالك'}</span></div><span style="font-weight:bold; color:#007aff;">${inv.amount.toLocaleString()} د.ع</span></div>`;
+                    list.innerHTML += `<div class="report-stat-card"><div class="item-info"><span class="item-name">${inv.id} (${inv.status})</span><span class="item-details">${inv.date}</span></div><span style="font-weight:bold; color:#007aff;">${inv.amount.toLocaleString()} د.ع</span></div>`;
                 });
             } else if (tab === 'top_items') {
-                let itemSalesCount = {};
+                let itemCounts = {};
                 invoicesList.filter(i => i.type === 'sales').forEach(inv => {
-                    if (inv.items) inv.items.forEach(it => { itemSalesCount[it.name] = (itemSalesCount[it.name] || 0) + it.qty; });
+                    if (inv.items) inv.items.forEach(it => { itemCounts[it.name] = (itemCounts[it.name] || 0) + it.qty; });
                 });
-                let sorted = Object.entries(itemSalesCount).sort((a, b) => b[1] - a[1]);
-                if (!sorted.length) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:25px;">لا توجد بيانات مبيعات بعد</div>'; return; }
-                sorted.forEach(([name, qty], i) => {
-                    list.innerHTML += `<div class="report-stat-card"><span class="item-name">#${i+1} ${name}</span><span style="background:#34c759; color:#fff; padding:4px 12px; border-radius:10px; font-weight:bold;">مباع: ${qty} قطعة</span></div>`;
+                let sorted = Object.entries(itemCounts).sort((a, b) => b[1] - a[1]);
+                if (!sorted.length) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:25px;">لا توجد بيانات كافية بعد</div>'; return; }
+                sorted.slice(0, 30).forEach(([name, qty], i) => {
+                    list.innerHTML += `<div class="report-stat-card"><div class="item-info"><span class="item-name">#${i+1} ${name}</span></div><span class="badge badge-cash">مباع: ${qty} قطعة</span></div>`;
                 });
             }
         }
 
         function toggleContinuousCamera() {
             const readerDiv = document.getElementById('reader');
-            if (readerDiv.style.display === 'block') { stopCamera(); }
+            if (readerDiv.style.display === 'block') stopCamera();
             else {
                 readerDiv.style.display = 'block';
                 if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
                 html5QrCode.start(
                     { facingMode: "environment" },
-                    { fps: 15, qrbox: { width: 250, height: 250 } },
+                    { fps: 15, qrbox: { width: 240, height: 240 } },
                     (decodedText) => {
-                        const now = Date.now();
-                        if (decodedText === lastScannedCode && (now - lastScanTime) < 1200) return;
+                        let now = Date.now();
+                        if (decodedText === lastScannedCode && (now - lastScanTime) < 1500) return;
                         lastScannedCode = decodedText; lastScanTime = now;
-                        document.getElementById('barcode-input').value = decodedText;
-                        playSuccessBeep(); autoFillFromBarcode();
-                        let item = fastFindByBarcode(decodedText);
-                        if (item) {
-                            let existing = currentCart.find(c => c.name.toLowerCase() === item.name.toLowerCase());
-                            if (!existing) {
-                                let price = currentMode === 'purchases' ? item.cost : item.sell;
-                                currentCart.push({ seq: currentCart.length + 1, barcode: item.barcode, name: item.name, qty: 1, cost: item.cost, sell: item.sell, price, total: price, priceLocked: true });
-                                renderCartTable();
-                            }
-                        }
+                        playSuccessBeep();
+                        document.getElementById('barcode-input').value = decodedText.trim();
+                        autoFillFromBarcode();
+                        stopCamera();
                     },
                     () => {}
                 ).catch(err => { alert('تعذر فتح الكاميرا: ' + err); readerDiv.style.display = 'none'; });
@@ -4166,15 +4180,13 @@
         function stopCamera() {
             const readerDiv = document.getElementById('reader');
             if (html5QrCode && html5QrCode.isScanning) {
-                html5QrCode.stop().then(() => { readerDiv.style.display = 'none'; }).catch(() => {});
-            } else readerDiv.style.display = 'none';
+                html5QrCode.stop().then(() => { if (readerDiv) readerDiv.style.display = 'none'; }).catch(() => {});
+            } else if (readerDiv) readerDiv.style.display = 'none';
         }
 
-        function closeModal() { document.getElementById('app-modal').style.display = 'none'; }
-
-        window.onclick = function(e) {
-            if (e.target === document.getElementById('app-modal')) closeModal();
-        };
+        function closeModal() {
+            document.getElementById('app-modal').style.display = 'none';
+        }
     </script>
 </body>
 </html>
