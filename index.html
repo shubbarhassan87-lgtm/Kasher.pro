@@ -837,18 +837,19 @@
                     <div class="input-group">
                         <label>الباركود (كاميرا الهاتف أو ماسح خارجي ⚡)</label>
                         <div class="barcode-wrapper">
-                            <input type="text" id="barcode-input" class="input-field" placeholder="امسح بالكاميرا أو اكتب الباركود..." oninput="debouncedAutoFillFromBarcode()" onkeyup="debouncedAutoFillFromBarcode()">
+                            <input type="text" id="barcode-input" class="input-field" placeholder="امسح بالكاميرا أو اكتب الباركود..." oninput="debouncedAutoFillFromBarcode(); checkCartBarcodeDuplicateLive();" onkeyup="debouncedAutoFillFromBarcode(); checkCartBarcodeDuplicateLive();">
                             <button type="button" class="btn-scan" onclick="toggleContinuousCamera()" title="ماسح باركود بالكاميرا">
                                 <i class="fa-solid fa-camera"></i>
                             </button>
                         </div>
+                        <div id="cart-barcode-dup-warning" class="dup-warning-box"></div>
                     </div>
 
                     <div id="reader"></div>
 
                     <div class="input-group">
                         <label>اسم المادة (البحث بأول حرف أو الحروف المتشابهة 🔍)</label>
-                        <input type="text" id="item-name-input" class="input-field" placeholder="اكتب الحرف الأول لبحث المواد المتشابهة..." oninput="debouncedAutoFillFromName(); clearDuplicateWarning('cart-name-dup-warning');">
+                        <input type="text" id="item-name-input" class="input-field" placeholder="اكتب الحرف الأول لبحث المواد المتشابهة..." oninput="debouncedAutoFillFromName(); clearDuplicateWarning('cart-name-dup-warning'); checkCartBarcodeDuplicateLive();">
                         <div id="cart-name-dup-warning" class="dup-warning-box"></div>
                         <div id="similar-items-suggestions" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;"></div>
                         <div id="stock-hint" style="font-size:12px; margin-top:2px; font-weight:bold;"></div>
@@ -1521,10 +1522,6 @@
                 const itemNormCode = normalizeBarcode(item.barcode);
                 const itemStrippedCode = itemNormCode.replace(/^0+/, '');
 
-                const nameDuplicate = Boolean(
-                    normName && (itemNormName === normName || (compactName && itemCompactName === compactName))
-                );
-
                 const barcodeDuplicate = Boolean(
                     normCode && itemNormCode && (
                         itemNormCode === normCode ||
@@ -1532,7 +1529,11 @@
                     )
                 );
 
-                if (nameDuplicate || barcodeDuplicate) {
+                const nameDuplicate = Boolean(
+                    normName && (itemNormName === normName || (compactName && itemCompactName === compactName))
+                );
+
+                if (barcodeDuplicate || nameDuplicate) {
                     return { item, nameDuplicate, barcodeDuplicate };
                 }
             }
@@ -1542,7 +1543,10 @@
         function clearDuplicateWarning(warningId = null) {
             const ids = warningId
                 ? [warningId]
-                : ['new-name-dup-warning', 'edit-name-dup-warning', 'cart-name-dup-warning'];
+                : [
+                    'new-name-dup-warning', 'edit-name-dup-warning', 'cart-name-dup-warning',
+                    'new-barcode-dup-warning', 'edit-barcode-dup-warning', 'cart-barcode-dup-warning'
+                ];
 
             ids.forEach(id => {
                 const el = document.getElementById(id);
@@ -1560,9 +1564,13 @@
             if (dup.barcodeDuplicate) reasons.push(`الباركود (${dup.item.barcode})`);
             if (dup.nameDuplicate) reasons.push(`الاسم (${dup.item.name})`);
 
+            const actionPrompt = dup.barcodeDuplicate
+                ? 'أدخل <b>كوداً بديلاً</b> أو غيّر الاسم قبل المتابعة.'
+                : 'غيّر الاسم أو أدخل <b>كوداً بديلاً</b> قبل المتابعة.';
+
             const messageHtml =
-                `⚠️ تم رفض ${contextLabel}: تكرار في المخزن على مستوى <b>${reasons.join(' و ')}</b> ` +
-                `(الرصيد الحالي: <b>${dup.item.qty}</b> قطعة). غيّر الاسم قبل المتابعة.`;
+                `⚠️ تم رفض ${contextLabel}: مسجل مسبقاً في المخزن على مستوى <b>${reasons.join(' و ')}</b> ` +
+                `(الرصيد الحالي: <b>${dup.item.qty}</b> قطعة). ${actionPrompt}`;
 
             const targetWarning = warningId ? document.getElementById(warningId) : null;
             if (targetWarning) {
@@ -1571,8 +1579,9 @@
             } else {
                 alert(
                     `⚠️ إنذار: تم رفض ${contextLabel}!\n` +
-                    `يوجد تكرار في المخزن على مستوى: ${reasons.join(' و ')}\n` +
-                    `الرصيد الحالي: ${dup.item.qty} قطعة.`
+                    `مسجل مسبقاً في المخزن على مستوى: ${reasons.join(' و ')}\n` +
+                    `الرصيد الحالي: ${dup.item.qty} قطعة.\n` +
+                    `يرجى إدخال كود بديل أو تغيير الاسم.`
                 );
             }
 
@@ -1588,6 +1597,57 @@
                     }, { once: true });
                 }
             }
+        }
+
+        function checkBarcodeDuplicateLive(barcodeInputId, nameInputId, warningId, excludeId = null) {
+            const code = normalizeBarcode(document.getElementById(barcodeInputId)?.value || '');
+            const name = (document.getElementById(nameInputId)?.value || '').trim();
+            const warningEl = document.getElementById(warningId);
+            if (!warningEl) return;
+
+            if (!code) {
+                clearDuplicateWarning(warningId);
+                return;
+            }
+
+            const dup = findDuplicateInventoryItem(name, code, excludeId);
+            if (dup && dup.barcodeDuplicate) {
+                warningEl.innerHTML =
+                    `⚠️ هذا الباركود (<b>${dup.item.barcode}</b>) مسجل مسبقاً للمادة: <b>${dup.item.name}</b> ` +
+                    `(الرصيد: <b>${dup.item.qty}</b>). يرجى إدخال <b>كود بديل</b> أو تغيير الاسم.`;
+                warningEl.style.display = 'block';
+            } else {
+                clearDuplicateWarning(warningId);
+            }
+        }
+
+        function checkCartBarcodeDuplicateLive() {
+            if (currentMode !== 'purchases') {
+                clearDuplicateWarning('cart-barcode-dup-warning');
+                return;
+            }
+            const code = normalizeBarcode(document.getElementById('barcode-input')?.value || '');
+            const name = (document.getElementById('item-name-input')?.value || '').trim();
+            const warningEl = document.getElementById('cart-barcode-dup-warning');
+            if (!warningEl) return;
+
+            if (!code) {
+                clearDuplicateWarning('cart-barcode-dup-warning');
+                return;
+            }
+
+            const existingByCode = fastFindByBarcode(code);
+            if (existingByCode) {
+                const sameName = name && normalizeArabicText(existingByCode.name) === normalizeArabicText(name);
+                if (!sameName) {
+                    warningEl.innerHTML =
+                        `⚠️ هذا الباركود (<b>${existingByCode.barcode}</b>) مسجل مسبقاً للمادة: <b>${existingByCode.name}</b>. ` +
+                        `أدخل <b>كوداً بديلاً</b> أو غيّر الاسم (أو اترك الاسم مطابقاً لزيادة الرصيد).`;
+                    warningEl.style.display = 'block';
+                    return;
+                }
+            }
+            clearDuplicateWarning('cart-barcode-dup-warning');
         }
 
         function findInventoryItemForLine(lineItem) {
@@ -2319,6 +2379,7 @@
             if (!item) return;
             document.getElementById('item-name-input').value = item.name;
             clearDuplicateWarning('cart-name-dup-warning');
+            checkCartBarcodeDuplicateLive();
             autoFillFromName();
             const suggestionsDiv = document.getElementById('similar-items-suggestions');
             if (suggestionsDiv) suggestionsDiv.innerHTML = '';
@@ -2334,6 +2395,7 @@
             if (item) {
                 document.getElementById('item-name-input').value = item.name;
                 clearDuplicateWarning('cart-name-dup-warning');
+                clearDuplicateWarning('cart-barcode-dup-warning');
                 document.getElementById('cost-price-input').value = item.cost;
                 document.getElementById('sell-price-input').value = item.sell;
                 if(document.getElementById('dozen-cost-input')) {
@@ -2503,6 +2565,7 @@
             document.getElementById('action-screen').style.display = 'flex';
             document.getElementById('back-btn').style.display = 'flex';
             clearDuplicateWarning('cart-name-dup-warning');
+            clearDuplicateWarning('cart-barcode-dup-warning');
             
             const costGroup = document.getElementById('cost-price-group');
             const dozenGroup = document.getElementById('dozen-cost-group');
@@ -3302,6 +3365,7 @@
                 addBtn.style.boxShadow = '0 4px 12px rgba(52,199,89,0.25)';
                 addBtn.innerHTML = '<i class="fa-solid fa-plus"></i> إضافة مادة للقائمة (تثبيت السعر)';
             }
+            checkCartBarcodeDuplicateLive();
         }
 
         function addItemToCart() {
@@ -3313,10 +3377,24 @@
             const price = (currentMode === 'purchases') ? cost : sell;
 
             clearDuplicateWarning('cart-name-dup-warning');
+            clearDuplicateWarning('cart-barcode-dup-warning');
             if (!name) { alert('يرجى إدخال اسم المادة!'); return; }
             if (qty <= 0) { alert('يرجى إدخال كمية أكبر من صفر!'); return; }
             if (cost < 0 || sell < 0) { alert('لا يُسمح بإدخال أسعار سالبة!'); return; }
             if (price <= 0 && currentMode === 'sales') { alert('يرجى إدخال سعر البيع بشكل صحيح!'); return; }
+
+            if (currentMode === 'purchases' && barcode) {
+                const existingByCode = fastFindByBarcode(barcode);
+                if (existingByCode && normalizeArabicText(existingByCode.name) !== normalizeArabicText(name)) {
+                    showDuplicateInventoryAlert(
+                        { item: existingByCode, barcodeDuplicate: true, nameDuplicate: false },
+                        'إضافة المادة للمشتريات',
+                        'cart-barcode-dup-warning',
+                        'barcode-input'
+                    );
+                    return;
+                }
+            }
 
             if (currentMode === 'sales' && currentPayType !== 'return') {
                 const invItem = findInventoryItemForLine({ barcode, name });
@@ -3428,7 +3506,9 @@
                         if (dup) {
                             document.getElementById('item-name-input').value = cleanName;
                             document.getElementById('barcode-input').value = cleanBarcode;
-                            showDuplicateInventoryAlert(dup, 'حفظ فاتورة المشتريات', 'cart-name-dup-warning', 'item-name-input');
+                            const targetWarn = dup.barcodeDuplicate ? 'cart-barcode-dup-warning' : 'cart-name-dup-warning';
+                            const targetInput = dup.barcodeDuplicate ? 'barcode-input' : 'item-name-input';
+                            showDuplicateInventoryAlert(dup, 'حفظ فاتورة المشتريات', targetWarn, targetInput);
                             return;
                         }
                     }
@@ -3536,6 +3616,7 @@
             alert(`تم حفظ الفاتورة (${invId}) وتحديث البيانات بنجاح!`);
             currentCart = [];
             clearDuplicateWarning('cart-name-dup-warning');
+            clearDuplicateWarning('cart-barcode-dup-warning');
             document.getElementById('discount-input').value = '';
             document.getElementById('tax-input').value = '';
             if (document.getElementById('customer-name-input')) document.getElementById('customer-name-input').value = '';
@@ -4041,10 +4122,14 @@
         function openAddNewInventoryModal() {
             document.getElementById('modal-body').innerHTML = `
                 <div style="display: flex; justify-content: space-between; align-items: center;"><h3 style="color: #34c759; font-size:16px;">إضافة مادة جديدة للمخزن</h3><i class="fa-solid fa-xmark" style="cursor: pointer; font-size: 20px; color:#8e8e93;" onclick="closeModal()"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                <div class="input-group"><label>الباركود</label><input type="text" id="new-barcode" class="input-field" placeholder="اختياري"></div>
+                <div class="input-group">
+                    <label>الباركود</label>
+                    <input type="text" id="new-barcode" class="input-field" placeholder="اختياري (يجب أن يكون غير مكرر)" oninput="checkBarcodeDuplicateLive('new-barcode', 'new-name', 'new-barcode-dup-warning', null)">
+                    <div id="new-barcode-dup-warning" class="dup-warning-box"></div>
+                </div>
                 <div class="input-group">
                     <label>اسم المادة</label>
-                    <input type="text" id="new-name" class="input-field" placeholder="اسم المنتج" oninput="clearDuplicateWarning('new-name-dup-warning')">
+                    <input type="text" id="new-name" class="input-field" placeholder="اسم المنتج" oninput="clearDuplicateWarning('new-name-dup-warning'); checkBarcodeDuplicateLive('new-barcode', 'new-name', 'new-barcode-dup-warning', null)">
                     <div id="new-name-dup-warning" class="dup-warning-box"></div>
                 </div>
                 <div class="input-group"><label>الكمية الأولية بالمخزن</label><input type="number" id="new-qty" class="input-field" value="10"></div>
@@ -4066,11 +4151,14 @@
             const sell = parseFloat(document.getElementById('new-sell').value) || 0;
 
             clearDuplicateWarning('new-name-dup-warning');
+            clearDuplicateWarning('new-barcode-dup-warning');
             if (!name) { alert('يرجى كتابة اسم المادة!'); return; }
 
             const dup = findDuplicateInventoryItem(name, barcode, null);
             if (dup) {
-                showDuplicateInventoryAlert(dup, 'إضافة المادة الجديدة', 'new-name-dup-warning', 'new-name');
+                const targetWarn = dup.barcodeDuplicate ? 'new-barcode-dup-warning' : 'new-name-dup-warning';
+                const targetInput = dup.barcodeDuplicate ? 'new-barcode' : 'new-name';
+                showDuplicateInventoryAlert(dup, 'إضافة المادة الجديدة', targetWarn, targetInput);
                 return;
             }
 
@@ -4125,10 +4213,14 @@
             if (!item) return;
             document.getElementById('modal-body').innerHTML = `
                 <div style="display: flex; justify-content: space-between; align-items: center;"><h3 style="color: #007aff; font-size:16px;">تعديل مادة: ${item.name}</h3><i class="fa-solid fa-xmark" style="cursor: pointer; font-size: 20px; color:#8e8e93;" onclick="closeModal()"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                <div class="input-group"><label>الباركود</label><input type="text" id="edit-barcode" class="input-field" value="${item.barcode || ''}"></div>
+                <div class="input-group">
+                    <label>الباركود</label>
+                    <input type="text" id="edit-barcode" class="input-field" value="${item.barcode || ''}" oninput="checkBarcodeDuplicateLive('edit-barcode', 'edit-name', 'edit-barcode-dup-warning', ${item.id})">
+                    <div id="edit-barcode-dup-warning" class="dup-warning-box"></div>
+                </div>
                 <div class="input-group">
                     <label>اسم المادة</label>
-                    <input type="text" id="edit-name" class="input-field" value="${item.name}" oninput="clearDuplicateWarning('edit-name-dup-warning')">
+                    <input type="text" id="edit-name" class="input-field" value="${item.name}" oninput="clearDuplicateWarning('edit-name-dup-warning'); checkBarcodeDuplicateLive('edit-barcode', 'edit-name', 'edit-barcode-dup-warning', ${item.id})">
                     <div id="edit-name-dup-warning" class="dup-warning-box"></div>
                 </div>
                 <div class="input-group"><label>العدد بالمخزن</label><input type="number" id="edit-qty" class="input-field" value="${item.qty}"></div>
@@ -4150,11 +4242,14 @@
             const newBarcode = normalizeBarcode(document.getElementById('edit-barcode').value);
 
             clearDuplicateWarning('edit-name-dup-warning');
+            clearDuplicateWarning('edit-barcode-dup-warning');
             if (!newName) { alert('يرجى كتابة اسم المادة!'); return; }
 
             const dup = findDuplicateInventoryItem(newName, newBarcode, id);
             if (dup) {
-                showDuplicateInventoryAlert(dup, 'تعديل المادة', 'edit-name-dup-warning', 'edit-name');
+                const targetWarn = dup.barcodeDuplicate ? 'edit-barcode-dup-warning' : 'edit-name-dup-warning';
+                const targetInput = dup.barcodeDuplicate ? 'edit-barcode' : 'edit-name';
+                showDuplicateInventoryAlert(dup, 'تعديل المادة', targetWarn, targetInput);
                 return;
             }
 
@@ -4258,53 +4353,50 @@
                         <div class="item-info"><span class="item-name" style="color:#248a3d;"><i class="fa-solid fa-calculator"></i> تسوية الحسابات الشهرية مطروح منها المصاريف</span></div>
                         <span style="font-weight:bold; color:#34c759; font-size:18px;">${(monthSales - monthPurchases - monthExp).toLocaleString()} د.ع</span>
                     </div>
+                    <div class="report-stat-card"><div class="item-info"><span class="item-name">إجمالي المصاريف المسجلة</span></div><span style="font-weight:bold; color:#ff3b30;">${totalExp.toLocaleString()} د.ع</span></div>
                 `;
-            } else if (tab === 'daily' || tab === 'monthly' || tab === 'yearly') {
+            } else if (tab === 'daily') {
+                let dSales = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(todayStr)).reduce((s, i) => s + i.amount, 0);
+                let dPur = invoicesList.filter(i => i.type === 'purchases' && i.date.startsWith(todayStr)).reduce((s, i) => s + i.amount, 0);
+                let dExp = expensesList.filter(e => e.date === todayStr).reduce((s, e) => s + e.amount, 0);
                 addBtn.style.display = 'none';
-                const prefix = tab === 'daily' ? todayStr : (tab === 'monthly' ? currentYearMonth : String(currentYear));
-                const sVal = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(prefix)).reduce((s, i) => s + i.amount, 0);
-                const pVal = invoicesList.filter(i => i.type === 'purchases' && i.date.startsWith(prefix)).reduce((s, i) => s + i.amount, 0);
-                const eVal = expensesList.filter(e => e.date.startsWith(prefix)).reduce((s, e) => s + e.amount, 0);
-                list.innerHTML = `
-                    <div class="summary-row" style="padding:12px; background:#f8f8fa; border-radius:12px;"><span>المبيعات:</span> <b style="color:#007aff;">${sVal.toLocaleString()} د.ع</b></div>
-                    <div class="summary-row" style="padding:12px; background:#f8f8fa; border-radius:12px;"><span>المشتريات:</span> <b style="color:#34c759;">${pVal.toLocaleString()} د.ع</b></div>
-                    <div class="summary-row" style="padding:12px; background:#f8f8fa; border-radius:12px;"><span>المصاريف:</span> <b style="color:#ff9500;">${eVal.toLocaleString()} د.ع</b></div>
-                    <div class="summary-row total-row"><span>الصافي:</span> <b>${(sVal - pVal - eVal).toLocaleString()} د.ع</b></div>
-                `;
+                list.innerHTML = `<div class="report-stat-card"><div class="item-info"><span class="item-name">مبيعات اليوم</span></div><span style="font-weight:bold; color:#007aff;">${dSales.toLocaleString()} د.ع</span></div><div class="report-stat-card"><div class="item-info"><span class="item-name">مشتريات اليوم</span></div><span style="font-weight:bold; color:#34c759;">${dPur.toLocaleString()} د.ع</span></div><div class="report-stat-card"><div class="item-info"><span class="item-name">مصاريف اليوم</span></div><span style="font-weight:bold; color:#ff9500;">${dExp.toLocaleString()} د.ع</span></div>`;
+            } else if (tab === 'monthly') {
+                let mSales = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(currentYearMonth)).reduce((s, i) => s + i.amount, 0);
+                let mPur = invoicesList.filter(i => i.type === 'purchases' && i.date.startsWith(currentYearMonth)).reduce((s, i) => s + i.amount, 0);
+                let mExp = expensesList.filter(e => e.date.startsWith(currentYearMonth)).reduce((s, e) => s + e.amount, 0);
+                addBtn.style.display = 'none';
+                list.innerHTML = `<div class="report-stat-card"><div class="item-info"><span class="item-name">مبيعات الشهر</span></div><span style="font-weight:bold; color:#007aff;">${mSales.toLocaleString()} د.ع</span></div><div class="report-stat-card"><div class="item-info"><span class="item-name">مشتريات الشهر</span></div><span style="font-weight:bold; color:#34c759;">${mPur.toLocaleString()} د.ع</span></div><div class="report-stat-card"><div class="item-info"><span class="item-name">مصاريف الشهر</span></div><span style="font-weight:bold; color:#ff9500;">${mExp.toLocaleString()} د.ع</span></div>`;
+            } else if (tab === 'yearly') {
+                let ySales = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(String(currentYear))).reduce((s, i) => s + i.amount, 0);
+                let yPur = invoicesList.filter(i => i.type === 'purchases' && i.date.startsWith(String(currentYear))).reduce((s, i) => s + i.amount, 0);
+                let yExp = expensesList.filter(e => e.date.startsWith(String(currentYear))).reduce((s, e) => s + e.amount, 0);
+                addBtn.style.display = 'none';
+                list.innerHTML = `<div class="report-stat-card"><div class="item-info"><span class="item-name">مبيعات السنة</span></div><span style="font-weight:bold; color:#007aff;">${ySales.toLocaleString()} د.ع</span></div><div class="report-stat-card"><div class="item-info"><span class="item-name">مشتريات السنة</span></div><span style="font-weight:bold; color:#34c759;">${yPur.toLocaleString()} د.ع</span></div><div class="report-stat-card"><div class="item-info"><span class="item-name">مصاريف السنة</span></div><span style="font-weight:bold; color:#ff9500;">${yExp.toLocaleString()} د.ع</span></div>`;
             } else if (tab === 'expenses') {
-                addBtn.style.display = 'flex';
-                addBtn.innerHTML = '<i class="fa-solid fa-plus-circle"></i> تسجيل مصروف يومي جديد';
-                list.innerHTML = `<div class="report-stat-card" style="background:#fff8e1; border-color:#ff9500;"><span class="item-name">إجمالي المصاريف</span><span style="font-weight:bold; color:#ff9500;">${totalExp.toLocaleString()} د.ع</span></div>`;
-                expensesList.forEach(ex => {
-                    list.innerHTML += `<div class="account-item"><div class="item-info"><span class="item-name">${ex.title}</span><span class="item-details">${ex.date}</span></div><div style="font-weight:bold; color:#ff3b30;">-${ex.amount.toLocaleString()} د.ع</div></div>`;
-                });
+                addBtn.style.display = 'flex'; addBtn.innerHTML = '<i class="fa-solid fa-plus"></i> تسجيل مصروف جديد';
+                if (expensesList.length === 0) list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد مصاريف مسجلة</div>';
+                else expensesList.forEach(exp => { list.innerHTML += `<div class="account-item"><div class="item-info"><span class="item-name">${exp.title}</span><span class="item-details">${exp.date}</span></div><div style="font-weight:bold; color:#ff3b30;">-${exp.amount.toLocaleString()} د.ع</div></div>`; });
             } else if (tab === 'customers') {
-                addBtn.style.display = 'flex';
-                addBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i> إضافة دين / حساب زبون';
-                customersDebt.forEach(c => {
-                    list.innerHTML += `<div class="account-item"><div class="item-info"><span class="item-name">${c.name}</span><span class="item-details">${c.phone}</span></div><div><b style="color:#ff3b30;">${c.debt.toLocaleString()} د.ع</b> <button type="button" onclick="payCustomerDebtModal(${c.id})" style="background:#34c759; color:#fff; border:none; padding:6px 10px; border-radius:8px; cursor:pointer;">تسديد</button></div></div>`;
-                });
+                addBtn.style.display = 'flex'; addBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i> إضافة دين زبون جديد';
+                renderDebtList(customersDebt, 'customer');
             } else if (tab === 'suppliers') {
-                addBtn.style.display = 'flex';
-                addBtn.innerHTML = '<i class="fa-solid fa-truck-field"></i> إضافة حساب / دين مورد';
-                suppliersDebt.forEach(s => {
-                    list.innerHTML += `<div class="account-item"><div class="item-info"><span class="item-name">${s.name}</span><span class="item-details">${s.phone}</span></div><div><b style="color:#ff3b30;">${s.debt.toLocaleString()} د.ع</b> <button type="button" onclick="paySupplierDebtModal(${s.id})" style="background:#34c759; color:#fff; border:none; padding:6px 10px; border-radius:8px; cursor:pointer;">تسديد</button></div></div>`;
-                });
+                addBtn.style.display = 'flex'; addBtn.innerHTML = '<i class="fa-solid fa-truck"></i> إضافة دين مورد جديد';
+                renderDebtList(suppliersDebt, 'supplier');
             } else if (tab === 'reconcile') {
-                addBtn.style.display = 'flex';
-                addBtn.innerHTML = '<i class="fa-solid fa-scale-balanced"></i> تسجيل جرد ومطابقة الصندوق الآن';
+                addBtn.style.display = 'flex'; addBtn.innerHTML = '<i class="fa-solid fa-scale-balanced"></i> تسجيل جرد ومطابقة الصندوق';
                 if (cashReconciliations.length === 0) {
-                    list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:18px;">لا توجد سجلات مطابقة للصندوق بعد.</div>';
+                    list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد سجلات مطابقة صندوق بعد.</div>';
                 } else {
-                    cashReconciliations.forEach(r => {
-                        const color = r.diff === 0 ? '#16a34a' : '#dc2626';
+                    cashReconciliations.forEach(rec => {
+                        const diffColor = rec.diff === 0 ? '#16a34a' : '#dc2626';
                         list.innerHTML += `
-                            <div class="account-item" style="border-right:4px solid ${color};">
+                            <div class="account-item">
                                 <div class="item-info">
-                                    <span class="item-name">مطابقة ${r.date}</span>
-                                    <span class="item-details">دفتري: ${r.systemCash.toLocaleString()} | فعلي: ${r.actualCash.toLocaleString()} | بواسطة: ${r.user}</span>
+                                    <span class="item-name">مطابقة ${rec.date} (${rec.user})</span>
+                                    <span class="item-details">النظام: ${rec.systemCash.toLocaleString()} | الفعلي: ${rec.actualCash.toLocaleString()}</span>
                                 </div>
-                                <b style="color:${color};">الفرق: ${r.diff >= 0 ? '+' : ''}${r.diff.toLocaleString()} د.ع</b>
+                                <div style="font-weight:bold; color:${diffColor};">الفرق: ${rec.diff >= 0 ? '+' : ''}${rec.diff.toLocaleString()} د.ع</div>
                             </div>
                         `;
                     });
@@ -4312,141 +4404,185 @@
             }
         }
 
-        function openAddAccountItemModal() {
-            if (currentAccTab === 'expenses') {
-                document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3>تسجيل مصروف جديد</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><div class="input-group"><label>بيان المصروف</label><input type="text" id="exp-title" class="input-field" placeholder="إيجار، كهرباء، صيانة..."></div><div class="input-group"><label>المبلغ (د.ع)</label><input type="number" id="exp-amount" class="input-field" placeholder="0.00"></div><button type="button" class="btn-save" onclick="saveExpense()">حفظ المصروف وخصمه من الصندوق</button>`;
-            } else if (currentAccTab === 'reconcile') {
-                document.getElementById('modal-body').innerHTML = `
-                    <div style="display:flex; justify-content:space-between; align-items:center;"><h3>مطابقة وجرد الصندوق</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                    <div class="summary-row"><span>الرصيد الدفتري في النظام:</span> <b>${cashBalance.toLocaleString()} د.ع</b></div>
-                    <div class="input-group"><label>الرصيد الفعلي المعدود يدوياً (د.ع)</label><input type="number" id="actual-cash-in" class="input-field" value="${cashBalance}"></div>
-                    <div class="input-group"><label>ملاحظة</label><input type="text" id="reconcile-note-in" class="input-field" placeholder="جرد نهاية الوردية"></div>
-                    <button type="button" class="btn-save" onclick="saveCashReconciliation()">حفظ سجل المطابقة</button>
+        function renderDebtList(debtArr, kind) {
+            const list = document.getElementById('accounts-list');
+            if (debtArr.length === 0) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد ديون مسجلة</div>'; return; }
+            debtArr.forEach(item => {
+                list.innerHTML += `
+                    <div class="account-item">
+                        <div class="item-info"><span class="item-name">${item.name}</span><span class="item-details">هاتف: ${item.phone || 'غير محدد'}</span></div>
+                        <div style="text-align:left; display:flex; flex-direction:column; gap:5px; align-items:flex-end;">
+                            <span style="font-weight:bold; color:${item.debt > 0 ? '#ff3b30' : '#34c759'}; font-size:15px;">${item.debt.toLocaleString()} د.ع</span>
+                            <div style="display:flex; gap:5px;">
+                                <button type="button" onclick="openPayDebtModal('${kind}', ${item.id})" style="background:#34c759; color:#fff; border:none; padding:6px 10px; border-radius:9px; font-size:11px; font-weight:bold; cursor:pointer;">تسديد</button>
+                                <button type="button" onclick="openDebtHistoryModal('${kind}', ${item.id})" style="background:#007aff; color:#fff; border:none; padding:6px 10px; border-radius:9px; font-size:11px; font-weight:bold; cursor:pointer;">السجل</button>
+                            </div>
+                        </div>
+                    </div>
                 `;
-            } else {
-                const isCust = currentAccTab === 'customers';
-                document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3>إضافة ${isCust?'زبون':'مورد'}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><div class="input-group"><label>الاسم</label><input type="text" id="acc-name" class="input-field"></div><div class="input-group"><label>رقم الهاتف</label><input type="text" id="acc-phone" class="input-field"></div><div class="input-group"><label>الدين الأولي (د.ع)</label><input type="number" id="acc-debt" class="input-field" value="0"></div><button type="button" class="btn-save" onclick="saveAccountItem('${isCust?'customers':'suppliers'}')">حفظ</button>`;
-            }
+            });
+        }
+
+        function openPayDebtModal(kind, id) {
+            const arr = kind === 'customer' ? customersDebt : suppliersDebt;
+            const party = arr.find(p => p.id === id);
+            if (!party) return;
+            document.getElementById('modal-body').innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="font-size:16px;">تسديد دفعة: ${party.name}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
+                <div style="font-size:13px; color:#555;">الدين الحالي: <b style="color:#ff3b30;">${party.debt.toLocaleString()} د.ع</b></div>
+                <div class="input-group"><label>مبلغ التسديد (د.ع)</label><input type="number" id="debt-pay-amount" class="input-field" value="${party.debt}" min="1" max="${party.debt}"></div>
+                <button type="button" class="btn-save" onclick="confirmPayDebt('${kind}', ${id})"><i class="fa-solid fa-check-circle"></i> تأكيد التسديد</button>
+            `;
             document.getElementById('app-modal').style.display = 'flex';
+        }
+
+        function confirmPayDebt(kind, id) {
+            const arr = kind === 'customer' ? customersDebt : suppliersDebt;
+            const party = arr.find(p => p.id === id);
+            const amount = parseFloat(document.getElementById('debt-pay-amount')?.value) || 0;
+            if (!party || amount <= 0) { alert('يرجى إدخال مبلغ صحيح.'); return; }
+            const paid = Math.min(party.debt, amount);
+            party.debt -= paid;
+            if (!party.payments) party.payments = [];
+            party.payments.unshift({ amount: paid, date: getFormattedTodayDate() });
+            if (kind === 'customer') cashBalance += paid;
+            else cashBalance -= paid;
+            logActivity('تسديد دين', `تسديد ${paid.toLocaleString()} د.ع من حساب (${party.name})`, paid);
+            saveDataToStorage();
+            updateCashDisplay();
+            renderAccountsTab(kind === 'customer' ? 'customers' : 'suppliers');
+            closeModal();
+        }
+
+        function openDebtHistoryModal(kind, id) {
+            const arr = kind === 'customer' ? customersDebt : suppliersDebt;
+            const party = arr.find(p => p.id === id);
+            if (!party) return;
+            const payments = party.payments || [];
+            const html = payments.length === 0
+                ? '<div style="text-align:center; color:#8e8e93; padding:15px;">لا توجد دفعات مسجلة بعد.</div>'
+                : payments.map(p => `<div class="account-item"><span class="item-name">${p.amount.toLocaleString()} د.ع</span><span class="item-details">${p.date}</span></div>`).join('');
+            document.getElementById('modal-body').innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="font-size:16px;">سجل تسديدات: ${party.name}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
+                <div style="display:flex; flex-direction:column; gap:8px; max-height:280px; overflow-y:auto;">${html}</div>
+                <button type="button" class="btn-save" style="background:#8e8e93;" onclick="closeModal()">إغلاق</button>
+            `;
+            document.getElementById('app-modal').style.display = 'flex';
+        }
+
+        function openAddAccountItemModal() {
+            if (currentAccTab === 'reconcile') {
+                document.getElementById('modal-body').innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="font-size:16px;">جرد ومطابقة الصندوق</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
+                    <div style="font-size:13px; color:#555;">رصيد الصندوق بالنظام: <b>${cashBalance.toLocaleString()} د.ع</b></div>
+                    <div class="input-group"><label>النقد الفعلي في الصندوق (د.ع)</label><input type="number" id="actual-cash-input" class="input-field" value="${cashBalance}"></div>
+                    <button type="button" class="btn-save" onclick="saveCashReconciliation()"><i class="fa-solid fa-check"></i> حفظ المطابقة</button>
+                `;
+                document.getElementById('app-modal').style.display = 'flex';
+                return;
+            }
+            const isExpense = currentAccTab === 'expenses';
+            document.getElementById('modal-body').innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="font-size:16px;">${isExpense ? 'إضافة مصروف جديد' : 'إضافة حساب / دين جديد'}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
+                <div class="input-group"><label>${isExpense ? 'عنوان المصروف' : 'الاسم'}</label><input type="text" id="acc-name-in" class="input-field" placeholder="${isExpense ? 'إيجار المحل / كهرباء' : 'اسم الزبون أو المورد'}"></div>
+                ${!isExpense ? `<div class="input-group"><label>رقم الهاتف</label><input type="text" id="acc-phone-in" class="input-field" placeholder="07800000000"></div>` : ''}
+                <div class="input-group"><label>المبلغ (د.ع)</label><input type="number" id="acc-amount-in" class="input-field" placeholder="0"></div>
+                <button type="button" class="btn-save" onclick="saveNewAccountItem()"><i class="fa-solid fa-floppy-disk"></i> حفظ</button>
+            `;
+            document.getElementById('app-modal').style.display = 'flex';
+        }
+
+        function saveNewAccountItem() {
+            const name = (document.getElementById('acc-name-in')?.value || '').trim();
+            const amount = parseFloat(document.getElementById('acc-amount-in')?.value) || 0;
+            if (!name || amount <= 0) { alert('يرجى إدخال الاسم والمبلغ بشكل صحيح.'); return; }
+            if (currentAccTab === 'expenses') {
+                expensesList.unshift({ id: Date.now(), title: name, amount, date: getLocalDateString() });
+                cashBalance -= amount;
+                logActivity('مصروف جديد', `تسجيل مصروف (${name})`, amount);
+            } else if (currentAccTab === 'suppliers') {
+                const phone = (document.getElementById('acc-phone-in')?.value || '').trim() || 'غير محدد';
+                suppliersDebt.unshift({ id: Date.now(), name, phone, debt: amount, payments: [] });
+                logActivity('دين مورد', `إضافة دين للمورد (${name})`, amount);
+            } else {
+                const phone = (document.getElementById('acc-phone-in')?.value || '').trim() || 'غير محدد';
+                customersDebt.unshift({ id: Date.now(), name, phone, debt: amount, payments: [] });
+                logActivity('دين زبون', `إضافة دين للزبون (${name})`, amount);
+            }
+            saveDataToStorage();
+            updateCashDisplay();
+            renderAccountsTab(currentAccTab);
+            closeModal();
         }
 
         function saveCashReconciliation() {
-            const actualCash = parseFloat(document.getElementById('actual-cash-in').value);
-            if (isNaN(actualCash) || actualCash < 0) { alert('يرجى إدخال رصيد فعلي صحيح.'); return; }
+            const actualCash = parseFloat(document.getElementById('actual-cash-input')?.value);
+            if (isNaN(actualCash)) { alert('يرجى إدخال مبلغ صحيح.'); return; }
             const diff = actualCash - cashBalance;
-            const note = (document.getElementById('reconcile-note-in')?.value || '').trim() || 'جرد صندوق';
-            cashReconciliations.unshift({ id: Date.now(), date: getFormattedTodayDate(), systemCash: cashBalance, actualCash, diff, note, user: loggedUserName });
-            logActivity('مطابقة صندوق', `${note} | دفتري: ${cashBalance.toLocaleString()} | فعلي: ${actualCash.toLocaleString()} | فرق: ${diff.toLocaleString()}`, diff);
+            cashReconciliations.unshift({
+                id: Date.now(),
+                date: getFormattedTodayDate(),
+                user: loggedUserName,
+                systemCash: cashBalance,
+                actualCash,
+                diff
+            });
+            logActivity('مطابقة الصندوق', `الفرق: ${diff.toLocaleString()} د.ع`, actualCash);
             saveDataToStorage();
             renderAccountsTab('reconcile');
             closeModal();
-            alert('تم تسجيل مطابقة الصندوق بنجاح!');
         }
 
-        function saveExpense() {
-            const title = document.getElementById('exp-title').value.trim();
-            const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
-            if (title && amount > 0) {
-                expensesList.unshift({ id: Date.now(), title, amount, date: getLocalDateString() });
+        function openCashActionModal(mode) {
+            const isDeposit = mode === 'deposit';
+            document.getElementById('modal-body').innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="font-size:16px;">${isDeposit ? 'إيداع سيولة في الصندوق' : 'سحب كاش من الصندوق'}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
+                <div class="input-group"><label>المبلغ (د.ع)</label><input type="number" id="cash-action-amount" class="input-field" placeholder="0"></div>
+                <button type="button" class="btn-save" onclick="confirmCashAction('${mode}')"><i class="fa-solid fa-check"></i> تأكيد</button>
+            `;
+            document.getElementById('app-modal').style.display = 'flex';
+        }
+
+        function confirmCashAction(mode) {
+            const amount = parseFloat(document.getElementById('cash-action-amount')?.value) || 0;
+            if (amount <= 0) { alert('يرجى إدخال مبلغ صحيح.'); return; }
+            if (mode === 'deposit') {
+                cashBalance += amount;
+                logActivity('إيداع صندوق', 'إيداع سيولة نقدية في الصندوق', amount);
+            } else {
                 cashBalance -= amount;
-                logActivity('تسجيل مصروف', `مصروف (${title})`, amount);
-                saveDataToStorage(); updateCashDisplay(); renderAccountsTab('expenses'); closeModal();
+                logActivity('سحب صندوق', 'سحب سيولة نقدية من الصندوق', amount);
             }
-        }
-
-        function saveAccountItem(type) {
-            const name = document.getElementById('acc-name').value.trim();
-            const phone = document.getElementById('acc-phone').value.trim() || 'غير محدد';
-            const debt = parseFloat(document.getElementById('acc-debt').value) || 0;
-            if (name) {
-                if (type === 'customers') customersDebt.push({ id: Date.now(), name, phone, debt, payments: [] });
-                else suppliersDebt.push({ id: Date.now(), name, phone, debt, payments: [] });
-                logActivity('إضافة حساب', `إضافة (${name}) لقسم ${type==='customers'?'الزبائن':'الموردين'}`, debt);
-                saveDataToStorage(); renderAccountsTab(type); closeModal();
-            }
-        }
-
-        function payCustomerDebtModal(id) {
-            const c = customersDebt.find(x => x.id === id);
-            if (!c) return;
-            document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3>تسديد دين الزبون: ${c.name}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><p style="font-size:13px;">الدين الحالي: <b style="color:#ff3b30;">${c.debt.toLocaleString()} د.ع</b></p><div class="input-group"><label>المبلغ المسدد (د.ع)</label><input type="number" id="pay-amt" class="input-field" value="${c.debt}"></div><button type="button" class="btn-pay" onclick="confirmCustomerDebtPay(${c.id})">تأكيد التسديد وإضافة للصندوق</button>`;
-            document.getElementById('app-modal').style.display = 'flex';
-        }
-
-        function confirmCustomerDebtPay(id) {
-            const c = customersDebt.find(x => x.id === id);
-            const amt = parseFloat(document.getElementById('pay-amt').value) || 0;
-            if (c && amt > 0) {
-                const paid = Math.min(amt, c.debt);
-                c.debt -= paid;
-                cashBalance += paid;
-                if (!c.payments) c.payments = [];
-                c.payments.unshift({ amount: paid, date: getFormattedTodayDate() });
-                logActivity('تسديد دين', `تسديد من الزبون (${c.name})`, paid);
-                saveDataToStorage(); updateCashDisplay(); renderAccountsTab('customers'); closeModal();
-            }
-        }
-
-        function paySupplierDebtModal(id) {
-            const s = suppliersDebt.find(x => x.id === id);
-            if (!s) return;
-            document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3>تسديد دين المورد: ${s.name}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><p style="font-size:13px;">الدين الحالي: <b style="color:#ff3b30;">${s.debt.toLocaleString()} د.ع</b></p><div class="input-group"><label>المبلغ المسدد (د.ع)</label><input type="number" id="pay-amt" class="input-field" value="${s.debt}"></div><button type="button" class="btn-pay" onclick="confirmSupplierDebtPay(${s.id})">تأكيد التسديد وخصم من الصندوق</button>`;
-            document.getElementById('app-modal').style.display = 'flex';
-        }
-
-        function confirmSupplierDebtPay(id) {
-            const s = suppliersDebt.find(x => x.id === id);
-            const amt = parseFloat(document.getElementById('pay-amt').value) || 0;
-            if (s && amt > 0) {
-                const paid = Math.min(amt, s.debt);
-                s.debt -= paid;
-                cashBalance -= paid;
-                if (!s.payments) s.payments = [];
-                s.payments.unshift({ amount: paid, date: getFormattedTodayDate() });
-                logActivity('تسديد مورد', `تسديد للمورد (${s.name})`, paid);
-                saveDataToStorage(); updateCashDisplay(); renderAccountsTab('suppliers'); closeModal();
-            }
-        }
-
-        function openCashActionModal(type) {
-            const isDep = type === 'deposit';
-            document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3>${isDep?'إيداع سيولة نقدية':'سحب نقدي من الصندوق'}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><div class="input-group"><label>المبلغ (د.ع)</label><input type="number" id="cash-amt" class="input-field" placeholder="0.00"></div><div class="input-group"><label>السبب / ملاحظة</label><input type="text" id="cash-note" class="input-field" placeholder="ملاحظة..."></div><button type="button" class="btn-pay" style="background:${isDep?'#34c759':'#ff3b30'};" onclick="confirmCashAction('${type}')">تأكيد</button>`;
-            document.getElementById('app-modal').style.display = 'flex';
-        }
-
-        function confirmCashAction(type) {
-            const amt = parseFloat(document.getElementById('cash-amt').value) || 0;
-            const note = document.getElementById('cash-note').value.trim() || (type==='deposit'?'إيداع نقدي':'سحب نقدي');
-            if (amt > 0) {
-                if (type === 'deposit') cashBalance += amt; else cashBalance -= amt;
-                logActivity(type==='deposit'?'إيداع سيولة':'سحب كاش', note, amt);
-                saveDataToStorage(); updateCashDisplay(); closeModal();
-            }
+            saveDataToStorage();
+            updateCashDisplay();
+            closeModal();
         }
 
         function updateSmartDashboard() {
-            const today = new Date(), yesterday = new Date();
-            yesterday.setDate(today.getDate() - 1);
-            const todayStr = getLocalDateString(today), yesterdayStr = getLocalDateString(yesterday);
+            let todayStr = getLocalDateString();
+            let yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+            let yesterdayStr = getLocalDateString(yesterday);
 
-            const todaySales = invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return' && i.date.startsWith(todayStr)).reduce((s, i) => s + i.amount, 0);
-            const yesterdaySales = invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return' && i.date.startsWith(yesterdayStr)).reduce((s, i) => s + i.amount, 0);
+            let todaySales = invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return' && i.date.startsWith(todayStr)).reduce((s, i) => s + i.amount, 0);
+            let yesterdaySales = invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return' && i.date.startsWith(yesterdayStr)).reduce((s, i) => s + i.amount, 0);
+            let lowStockCount = inventory.filter(i => i.qty <= 5).length;
 
             document.getElementById('today-sales-display').innerText = todaySales.toLocaleString() + ' د.ع';
-            let badgeText = "مقارنة بأمس: --";
-            if (yesterdaySales > 0) {
-                let growth = (((todaySales - yesterdaySales) / yesterdaySales) * 100).toFixed(1);
-                badgeText = growth >= 0 ? `مقارنة بأمس: ↗ +${growth}%` : `مقارنة بأمس: ↘ ${growth}%`;
-            } else if (todaySales > 0) badgeText = "مقارنة بأمس: ↗ جديد";
-            document.getElementById('sales-growth-badge').innerText = badgeText;
-
-            let lowStockCount = inventory.filter(i => i.qty <= 5).length;
             document.getElementById('low-stock-count-display').innerText = lowStockCount + ' مواد';
+
+            let badge = document.getElementById('sales-growth-badge');
+            if (yesterdaySales > 0) {
+                let pct = (((todaySales - yesterdaySales) / yesterdaySales) * 100).toFixed(1);
+                badge.innerHTML = pct >= 0 ? `<span style="color:#a7f3d0;">▲ ارتفاع ${pct}% عن أمس</span>` : `<span style="color:#fecaca;">▼ انخفاض ${Math.abs(pct)}% عن أمس</span>`;
+            } else {
+                badge.innerText = 'لا توجد مبيعات كافية لأمس للمقارنة';
+            }
         }
 
         function renderWeeklyChart() {
-            const ctx = document.getElementById('weeklySalesChart');
-            if (!ctx) return;
+            const canvas = document.getElementById('weeklySalesChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
             let labels = [], dataValues = [];
             for (let i = 6; i >= 0; i--) {
                 let d = new Date(); d.setDate(d.getDate() - i);
@@ -4455,87 +4591,76 @@
                 dataValues.push(invoicesList.filter(inv => inv.type === 'sales' && inv.payType !== 'return' && inv.date.startsWith(dStr)).reduce((s, inv) => s + inv.amount, 0));
             }
             if (myWeeklyChart) myWeeklyChart.destroy();
-            myWeeklyChart = new Chart(ctx.getContext('2d'), {
+            myWeeklyChart = new Chart(ctx, {
                 type: 'bar',
-                data: { labels, datasets: [{ label: 'المبيعات اليومية (د.ع)', data: dataValues, backgroundColor: '#af52de', borderRadius: 6 }] },
+                data: { labels, datasets: [{ label: 'المبيعات اليومية (د.ع)', data: dataValues, backgroundColor: 'rgba(175, 82, 222, 0.7)', borderColor: 'rgba(175, 82, 222, 1)', borderWidth: 1, borderRadius: 6 }] },
                 options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
             });
         }
 
-        function filterReportsByDate() { renderReportsTab(currentRepTab); }
-
         function renderReportsTab(tab) {
             currentRepTab = tab;
             const list = document.getElementById('reports-list');
-            const filterDate = document.getElementById('report-date-filter').value;
             list.innerHTML = '';
+            const filterDate = document.getElementById('report-date-filter').value;
 
             if (tab === 'activities') {
-                let logs = filterDate ? activitiesLog.filter(a => a.date === filterDate) : activitiesLog;
-                if (logs.length === 0) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد حركات مسجلة في هذا التاريخ</div>'; return; }
-                logs.forEach(a => {
-                    list.innerHTML += `<div class="activity-item"><div class="item-info"><span class="item-name">[${a.action}] - ${a.user}</span><span class="item-details">${a.details}</span></div><div style="text-align:left;"><div style="font-size:11px; color:#8e8e93;">${a.fullDate}</div>${a.amount > 0 ? `<div style="font-weight:bold; color:#007aff; font-size:13px;">${a.amount.toLocaleString()} د.ع</div>` : ''}</div></div>`;
+                let filteredActivities = filterDate ? activitiesLog.filter(a => a.date === filterDate) : activitiesLog;
+                if (filteredActivities.length === 0) list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد حركات مسجلة في هذا التاريخ</div>';
+                else filteredActivities.slice(0, 60).forEach(act => {
+                    list.innerHTML += `<div class="activity-item"><div class="item-info"><span class="item-name">${act.action} <span style="font-size:11px; color:#007aff;">(${act.user || 'النظام'})</span></span><span class="item-details">${act.details}</span></div><div style="text-align:left;"><span style="font-weight:bold; color:#1c1c1e; font-size:12px;">${act.fullDate}</span>${act.amount > 0 ? `<div style="font-size:12px; color:#34c759; font-weight:bold;">${act.amount.toLocaleString()} د.ع</div>` : ''}</div></div>`;
                 });
             } else if (tab === 'sales') {
-                let filtered = filterDate ? invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(filterDate)) : invoicesList.filter(i => i.type === 'sales');
-                let total = filtered.reduce((s, i) => s + i.amount, 0);
-                list.innerHTML = `<div class="report-stat-card" style="background:#f3e5f5; border-color:#af52de;"><span class="item-name">مجموع المبيعات</span><span style="font-weight:bold; color:#af52de; font-size:16px;">${total.toLocaleString()} د.ع</span></div>`;
-                filtered.forEach(inv => {
-                    list.innerHTML += `<div class="report-stat-card"><div class="item-info"><span class="item-name">${inv.id} (${inv.customerName || 'عام'})</span><span class="item-details">${inv.date} - ${inv.cashier || 'المالك'}</span></div><div style="font-weight:bold;">${inv.amount.toLocaleString()} د.ع</div></div>`;
+                let filteredSales = invoicesList.filter(i => i.type === 'sales');
+                if (filterDate) filteredSales = filteredSales.filter(i => i.date.startsWith(filterDate));
+                if (filteredSales.length === 0) list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد مبيعات مسجلة في هذا التاريخ</div>';
+                else filteredSales.slice(0, 60).forEach(inv => {
+                    list.innerHTML += `<div class="report-stat-card"><div class="item-info"><span class="item-name">فاتورة ${inv.id} (${inv.customerName || 'عام'})</span><span class="item-details">${inv.date}</span></div><span style="font-weight:bold; color:#007aff;">${inv.amount.toLocaleString()} د.ع</span></div>`;
                 });
             } else if (tab === 'top_items') {
-                let counts = {};
-                invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return').forEach(inv => {
-                    if (inv.items) inv.items.forEach(it => { counts[it.name] = (counts[it.name] || 0) + it.qty; });
+                let itemSalesMap = {};
+                let filteredInvs = invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return');
+                if (filterDate) filteredInvs = filteredInvs.filter(i => i.date.startsWith(filterDate));
+                filteredInvs.forEach(inv => {
+                    if (inv.items) inv.items.forEach(it => {
+                        if (!itemSalesMap[it.name]) itemSalesMap[it.name] = { qty: 0, total: 0 };
+                        itemSalesMap[it.name].qty += it.qty; itemSalesMap[it.name].total += it.total;
+                    });
                 });
-                let sorted = Object.entries(counts).sort((a,b) => b[1] - a[1]);
-                if (sorted.length === 0) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد بيانات مبيعات كافية</div>'; return; }
-                sorted.forEach(([name, qty], i) => {
-                    list.innerHTML += `<div class="report-stat-card"><span class="item-name">#${i+1} ${name}</span><span class="badge badge-cash">مبيعات: ${qty} قطعة</span></div>`;
+                let sorted = Object.entries(itemSalesMap).sort((a, b) => b[1].qty - a[1].qty);
+                if (sorted.length === 0) list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد مبيعات كافية لتحديد الأكثر مبيعاً</div>';
+                else sorted.slice(0, 20).forEach(([name, stats], i) => {
+                    list.innerHTML += `<div class="report-stat-card"><div class="item-info"><span class="item-name">#${i+1} ${name}</span><span class="item-details">الكمية: ${stats.qty} قطعة</span></div><span style="font-weight:bold; color:#34c759;">${stats.total.toLocaleString()} د.ع</span></div>`;
                 });
             }
         }
 
+        function filterReportsByDate() { renderReportsTab(currentRepTab); }
+        function closeModal() { document.getElementById('app-modal').style.display = 'none'; }
+
         function toggleContinuousCamera() {
             const readerDiv = document.getElementById('reader');
-            if (readerDiv.style.display === 'block') stopCamera();
-            else {
+            if (readerDiv.style.display === 'block') { stopCamera(); } else {
                 readerDiv.style.display = 'block';
                 if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
-                html5QrCode.start(
-                    { facingMode: "environment" },
-                    { fps: 15, qrbox: { width: 240, height: 240 } },
-                    (decodedText) => {
-                        const cleanCode = normalizeBarcode(decodedText);
-                        const now = Date.now();
-                        if (cleanCode === lastScannedCode && (now - lastScanTime) < 1800) return;
-                        lastScannedCode = cleanCode;
-                        lastScanTime = now;
-                        document.getElementById('barcode-input').value = cleanCode;
-                        autoFillFromBarcode();
-                        playSuccessBeep();
-                        if (currentMode === 'sales' && currentPayType !== 'return') {
-                            const item = fastFindByBarcode(cleanCode);
-                            if (item && item.qty > 0) {
-                                document.getElementById('qty-input').value = '1';
-                                addItemToCart();
-                            }
-                        }
-                    },
-                    () => {}
-                ).catch(err => { alert('تعذر فتح الكاميرا: ' + err); readerDiv.style.display = 'none'; });
+                html5QrCode.start({ facingMode: "environment" }, { fps: 15, qrbox: { width: 230, height: 230 } }, (decodedText) => {
+                    let now = Date.now();
+                    if (decodedText === lastScannedCode && (now - lastScanTime) < 1500) return;
+                    lastScannedCode = decodedText; lastScanTime = now;
+                    const normalized = normalizeBarcode(decodedText);
+                    document.getElementById('barcode-input').value = normalized;
+                    autoFillFromBarcode();
+                    checkCartBarcodeDuplicateLive();
+                    playSuccessBeep();
+                }, () => {}).catch(err => { alert('تعذر فتح الكاميرا: ' + err); readerDiv.style.display = 'none'; });
             }
         }
 
         function stopCamera() {
-            const readerDiv = document.getElementById('reader');
             if (html5QrCode && html5QrCode.isScanning) {
-                html5QrCode.stop().then(() => { readerDiv.style.display = 'none'; }).catch(() => {});
-            } else readerDiv.style.display = 'none';
+                html5QrCode.stop().then(() => { document.getElementById('reader').style.display = 'none'; }).catch(() => {});
+            } else { document.getElementById('reader').style.display = 'none'; }
         }
-
-        function closeModal() { document.getElementById('app-modal').style.display = 'none'; }
-        window.onclick = function(event) { if (event.target == document.getElementById('app-modal')) closeModal(); };
     </script>
 </body>
 </html>
