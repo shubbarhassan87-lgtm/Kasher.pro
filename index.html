@@ -418,6 +418,19 @@
             border-color: #ced4da;
         }
 
+        .dup-warning-box {
+            display: none;
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+            color: #b91c1c;
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 4px;
+            line-height: 1.5;
+        }
+
         .btn-scan {
             background: #af52de;
             color: white;
@@ -835,7 +848,8 @@
 
                     <div class="input-group">
                         <label>اسم المادة (البحث بأول حرف أو الحروف المتشابهة 🔍)</label>
-                        <input type="text" id="item-name-input" class="input-field" placeholder="اكتب الحرف الأول لبحث المواد المتشابهة..." oninput="debouncedAutoFillFromName()">
+                        <input type="text" id="item-name-input" class="input-field" placeholder="اكتب الحرف الأول لبحث المواد المتشابهة..." oninput="debouncedAutoFillFromName(); clearDuplicateWarning('cart-name-dup-warning');">
+                        <div id="cart-name-dup-warning" class="dup-warning-box"></div>
                         <div id="similar-items-suggestions" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;"></div>
                         <div id="stock-hint" style="font-size:12px; margin-top:2px; font-weight:bold;"></div>
                     </div>
@@ -1461,8 +1475,131 @@
         let activitiesLog = [];
         let cashReconciliations = [];
 
+        function normalizeArabicText(val) {
+            const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+            const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+
+            let s = String(val || '')
+                .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, ' ')
+                .replace(/[\u064B-\u065F\u0670]/g, '')
+                .replace(/[إأآا]/g, 'ا')
+                .replace(/ى/g, 'ي')
+                .replace(/ؤ/g, 'و')
+                .replace(/ئ/g, 'ي')
+                .replace(/ة/g, 'ه')
+                .toLowerCase()
+                .trim()
+                .replace(/\s+/g, ' ');
+
+            s = s.replace(/[٠-٩]/g, d => String(arabicDigits.indexOf(d)))
+                 .replace(/[۰-۹]/g, d => String(persianDigits.indexOf(d)));
+
+            return s;
+        }
+
+        function normalizeBarcode(code) {
+            return normalizeArabicText(code).replace(/[\s\-_]/g, '');
+        }
+
         function normalizeKey(val) {
-            return String(val || '').trim().toLowerCase();
+            return normalizeArabicText(val);
+        }
+
+        function findDuplicateInventoryItem(name, barcode, excludeId = null) {
+            const normName = normalizeArabicText(name);
+            const compactName = normName.replace(/\s+/g, '');
+            const normCode = normalizeBarcode(barcode);
+            const strippedCode = normCode.replace(/^0+/, '');
+
+            for (let i = 0; i < inventory.length; i++) {
+                const item = inventory[i];
+                if (!item) continue;
+                if (excludeId !== null && item.id === excludeId) continue;
+
+                const itemNormName = normalizeArabicText(item.name);
+                const itemCompactName = itemNormName.replace(/\s+/g, '');
+                const itemNormCode = normalizeBarcode(item.barcode);
+                const itemStrippedCode = itemNormCode.replace(/^0+/, '');
+
+                const nameDuplicate = Boolean(
+                    normName && (itemNormName === normName || (compactName && itemCompactName === compactName))
+                );
+
+                const barcodeDuplicate = Boolean(
+                    normCode && itemNormCode && (
+                        itemNormCode === normCode ||
+                        (strippedCode && itemStrippedCode === strippedCode)
+                    )
+                );
+
+                if (nameDuplicate || barcodeDuplicate) {
+                    return { item, nameDuplicate, barcodeDuplicate };
+                }
+            }
+            return null;
+        }
+
+        function clearDuplicateWarning(warningId = null) {
+            const ids = warningId
+                ? [warningId]
+                : ['new-name-dup-warning', 'edit-name-dup-warning', 'cart-name-dup-warning'];
+
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.style.display = 'none';
+                    el.innerHTML = '';
+                }
+            });
+        }
+
+        function showDuplicateInventoryAlert(dup, contextLabel = 'الإدخال', warningId = null, inputId = null) {
+            playWarningBeep();
+
+            const reasons = [];
+            if (dup.barcodeDuplicate) reasons.push(`الباركود (${dup.item.barcode})`);
+            if (dup.nameDuplicate) reasons.push(`الاسم (${dup.item.name})`);
+
+            const messageHtml =
+                `⚠️ تم رفض ${contextLabel}: تكرار في المخزن على مستوى <b>${reasons.join(' و ')}</b> ` +
+                `(الرصيد الحالي: <b>${dup.item.qty}</b> قطعة). غيّر الاسم قبل المتابعة.`;
+
+            const targetWarning = warningId ? document.getElementById(warningId) : null;
+            if (targetWarning) {
+                targetWarning.innerHTML = messageHtml;
+                targetWarning.style.display = 'block';
+            } else {
+                alert(
+                    `⚠️ إنذار: تم رفض ${contextLabel}!\n` +
+                    `يوجد تكرار في المخزن على مستوى: ${reasons.join(' و ')}\n` +
+                    `الرصيد الحالي: ${dup.item.qty} قطعة.`
+                );
+            }
+
+            if (inputId) {
+                const inputEl = document.getElementById(inputId);
+                if (inputEl) {
+                    inputEl.style.borderColor = '#ef4444';
+                    inputEl.focus();
+                    inputEl.select();
+                    inputEl.addEventListener('input', () => {
+                        inputEl.style.borderColor = '';
+                        clearDuplicateWarning(warningId);
+                    }, { once: true });
+                }
+            }
+        }
+
+        function findInventoryItemForLine(lineItem) {
+            if (!lineItem) return null;
+            if (lineItem.barcode) {
+                const byCode = fastFindByBarcode(lineItem.barcode);
+                if (byCode) return byCode;
+            }
+            if (lineItem.name) {
+                return fastFindByName(lineItem.name);
+            }
+            return null;
         }
 
         async function hashPasswordSHA256(plainText) {
@@ -1520,25 +1657,39 @@
             nameIndex.clear();
             for (let i = 0; i < inventory.length; i++) {
                 const item = inventory[i];
-                const bKey = normalizeKey(item.barcode);
-                const nKey = normalizeKey(item.name);
+                const bKey = normalizeBarcode(item.barcode);
+                const nKey = normalizeArabicText(item.name);
                 if (bKey && !barcodeIndex.has(bKey)) barcodeIndex.set(bKey, item);
                 if (nKey && !nameIndex.has(nKey)) nameIndex.set(nKey, item);
             }
         }
 
         function fastFindByBarcode(code) {
-            const key = normalizeKey(code);
+            const key = normalizeBarcode(code);
             if (!key) return null;
             if (barcodeIndex.size === 0 && inventory.length > 0) rebuildInventoryIndexes();
-            return barcodeIndex.get(key) || inventory.find(i => normalizeKey(i.barcode) === key) || null;
+            if (barcodeIndex.has(key)) return barcodeIndex.get(key);
+
+            const strippedKey = key.replace(/^0+/, '');
+            if (strippedKey) {
+                for (const item of inventory) {
+                    const itemCode = normalizeBarcode(item.barcode);
+                    if (itemCode === key || itemCode.replace(/^0+/, '') === strippedKey) {
+                        return item;
+                    }
+                }
+            }
+            return null;
         }
 
         function fastFindByName(name) {
-            const key = normalizeKey(name);
+            const key = normalizeArabicText(name);
             if (!key) return null;
             if (nameIndex.size === 0 && inventory.length > 0) rebuildInventoryIndexes();
-            return nameIndex.get(key) || inventory.find(i => normalizeKey(i.name) === key) || null;
+            if (nameIndex.has(key)) return nameIndex.get(key);
+
+            const compactKey = key.replace(/\s+/g, '');
+            return inventory.find(i => normalizeArabicText(i.name).replace(/\s+/g, '') === compactKey) || null;
         }
 
         function playWarningBeep() {
@@ -2047,14 +2198,20 @@
                 return;
             }
 
-            let existingCartItem = currentCart.find(i => normalizeKey(i.name) === normalizeKey(item.name) && i.priceLocked);
+            const itemCodeKey = normalizeBarcode(item.barcode);
+            let existingCartItem = currentCart.find(i =>
+                i.priceLocked && (
+                    (itemCodeKey && normalizeBarcode(i.barcode) === itemCodeKey) ||
+                    normalizeArabicText(i.name) === normalizeArabicText(item.name)
+                )
+            );
             if (existingCartItem) {
                 existingCartItem.qty += 1;
                 existingCartItem.total = existingCartItem.qty * existingCartItem.price;
             } else {
                 currentCart.push({
                     seq: currentCart.length + 1,
-                    barcode: (item.barcode || '').trim(),
+                    barcode: normalizeBarcode(item.barcode),
                     name: item.name.trim(),
                     qty: 1,
                     cost: item.cost,
@@ -2089,24 +2246,29 @@
         }
 
         function autoFillFromName() {
-            const inputVal = document.getElementById('item-name-input').value.trim();
+            const inputEl = document.getElementById('item-name-input');
             const hint = document.getElementById('stock-hint');
             const suggestionsDiv = document.getElementById('similar-items-suggestions');
             if (suggestionsDiv) suggestionsDiv.innerHTML = '';
 
-            if (!inputVal) { 
-                hint.innerText = ''; 
+            const rawVal = inputEl ? inputEl.value.trim() : '';
+            if (!rawVal) {
+                if (hint) hint.innerText = '';
                 setPriceInputsLockState(false);
-                return; 
+                return;
             }
 
-            const lowerVal = normalizeKey(inputVal);
+            const normVal = normalizeArabicText(rawVal);
+            const compactVal = normVal.replace(/\s+/g, '');
             const matchedItems = [];
+
             for (let i = 0; i < inventory.length && matchedItems.length < 8; i++) {
                 const it = inventory[i];
-                if (it.name) {
-                    const lowerName = normalizeKey(it.name);
-                    if (lowerName.startsWith(lowerVal) || lowerName.includes(lowerVal)) matchedItems.push(it);
+                if (!it || !it.name) continue;
+                const normName = normalizeArabicText(it.name);
+                const compactName = normName.replace(/\s+/g, '');
+                if (normName.startsWith(normVal) || normName.includes(normVal) || compactName.includes(compactVal)) {
+                    matchedItems.push(it);
                 }
             }
 
@@ -2123,19 +2285,20 @@
                 suggestionsDiv.appendChild(frag);
             }
 
-            const item = fastFindByName(inputVal);
+            const item = fastFindByName(rawVal);
             if (item) {
                 if (item.barcode) document.getElementById('barcode-input').value = item.barcode;
                 document.getElementById('cost-price-input').value = item.cost;
                 document.getElementById('sell-price-input').value = item.sell;
-                if(document.getElementById('dozen-cost-input')) {
+                if (document.getElementById('dozen-cost-input')) {
                     document.getElementById('dozen-cost-input').value = (item.cost * 12).toFixed(0);
                 }
                 setPriceInputsLockState(loggedUserRole === 'warehouse');
 
+                if (!hint) return;
                 if (item.qty <= 0) {
                     hint.style.color = '#ff3b30';
-                    hint.innerText = `⚠️ نفدت الكمية من المخزن! (الرصيد: 0)`;
+                    hint.innerText = '⚠️ نفدت الكمية من المخزن! (الرصيد: 0)';
                     playWarningBeep();
                 } else if (item.qty <= 5) {
                     hint.style.color = '#ff9500';
@@ -2146,7 +2309,7 @@
                     hint.innerText = `✓ المادة متوفرة بالمخزن: ${item.qty} قطعة`;
                 }
             } else {
-                hint.innerText = '';
+                if (hint) hint.innerText = '';
                 setPriceInputsLockState(false);
             }
         }
@@ -2155,6 +2318,7 @@
             const item = inventory.find(i => i.id === itemId);
             if (!item) return;
             document.getElementById('item-name-input').value = item.name;
+            clearDuplicateWarning('cart-name-dup-warning');
             autoFillFromName();
             const suggestionsDiv = document.getElementById('similar-items-suggestions');
             if (suggestionsDiv) suggestionsDiv.innerHTML = '';
@@ -2163,12 +2327,13 @@
         function autoFillFromBarcode() {
             const rawCode = document.getElementById('barcode-input').value;
             if (!rawCode) return;
-            const code = rawCode.trim();
+            const code = normalizeBarcode(rawCode);
             const item = fastFindByBarcode(code);
             const hint = document.getElementById('stock-hint');
 
             if (item) {
                 document.getElementById('item-name-input').value = item.name;
+                clearDuplicateWarning('cart-name-dup-warning');
                 document.getElementById('cost-price-input').value = item.cost;
                 document.getElementById('sell-price-input').value = item.sell;
                 if(document.getElementById('dozen-cost-input')) {
@@ -2270,7 +2435,7 @@
                 }
             }
 
-            const staff = staffMembers.find(s => s.pin === inputVal);
+            const staff = staffMembers.find(s => normalizeBarcode(s.pin) === normalizeBarcode(inputVal));
             if (staff) {
                 const resolvedRole = staff.accessType === 'warehouse' ? 'warehouse' : 'staff';
                 sessionStorage.setItem('app_is_logged', 'true');
@@ -2337,6 +2502,7 @@
             hideAllScreens();
             document.getElementById('action-screen').style.display = 'flex';
             document.getElementById('back-btn').style.display = 'flex';
+            clearDuplicateWarning('cart-name-dup-warning');
             
             const costGroup = document.getElementById('cost-price-group');
             const dozenGroup = document.getElementById('dozen-cost-group');
@@ -2418,18 +2584,21 @@
             const resultEl = document.getElementById('inv-barcode-card-result');
             if (!inputEl || !resultEl) return;
 
-            const code = inputEl.value.trim();
+            const code = normalizeBarcode(inputEl.value);
             if (!code) {
                 resultEl.innerHTML = '';
                 renderInventory(inventory);
                 return;
             }
 
+            const strippedCode = code.replace(/^0+/, '');
             const exactItem = fastFindByBarcode(code);
-            const matchedList = inventory.filter(it =>
-                (it.barcode && normalizeKey(it.barcode).includes(normalizeKey(code))) ||
-                (it.name && normalizeKey(it.name).includes(normalizeKey(code)))
-            );
+            const matchedList = inventory.filter(it => {
+                const normCode = normalizeBarcode(it.barcode);
+                const normName = normalizeArabicText(it.name);
+                return (normCode && (normCode.includes(code) || (strippedCode && normCode.replace(/^0+/, '').includes(strippedCode)))) ||
+                       (normName && normName.includes(normalizeArabicText(inputEl.value)));
+            });
 
             if (exactItem) {
                 const badgeClass = exactItem.qty <= 5 ? 'badge-low-stock' : 'badge-stock';
@@ -2486,7 +2655,7 @@
                     (decodedText) => {
                         const inputEl = document.getElementById('inv-barcode-search');
                         if (inputEl) {
-                            inputEl.value = decodedText.trim();
+                            inputEl.value = normalizeBarcode(decodedText);
                             handleInventoryBarcodeSearch(false);
                         }
                         playSuccessBeep();
@@ -2521,22 +2690,44 @@
             renderSlowMovingItems('week');
         }
 
+        function getSlowMovingSoldKeys(daysLimit) {
+            const limitDate = new Date();
+            limitDate.setDate(limitDate.getDate() - daysLimit);
+            const limitDateStr = getLocalDateString(limitDate);
+
+            const soldKeys = new Set();
+            invoicesList
+                .filter(inv => inv.type === 'sales' && inv.payType !== 'return' && inv.date >= limitDateStr)
+                .forEach(inv => {
+                    if (!Array.isArray(inv.items)) return;
+                    inv.items.forEach(it => {
+                        const matched = findInventoryItemForLine(it);
+                        const codeKey = normalizeBarcode(matched?.barcode || it.barcode);
+                        const nameKey = normalizeArabicText(matched?.name || it.name);
+                        if (codeKey) soldKeys.add(`b:${codeKey.replace(/^0+/, '')}`);
+                        if (nameKey) soldKeys.add(`n:${nameKey}`);
+                    });
+                });
+            return { limitDateStr, soldKeys };
+        }
+
         function renderSlowMovingItems(type) {
             currentSlowType = type;
             const container = document.getElementById('slow-moving-list-container');
             if (!container) return;
 
-            let daysLimit = type === 'week' ? 7 : 30;
-            let limitDate = new Date();
-            limitDate.setDate(limitDate.getDate() - daysLimit);
-            let limitDateStr = getLocalDateString(limitDate);
+            const daysLimit = type === 'week' ? 7 : 30;
+            const { soldKeys } = getSlowMovingSoldKeys(daysLimit);
 
-            let soldItemNames = new Set();
-            invoicesList.filter(inv => inv.type === 'sales' && inv.date >= limitDateStr).forEach(inv => {
-                if (inv.items) inv.items.forEach(it => soldItemNames.add(normalizeKey(it.name)));
+            const slowItems = inventory.filter(item => {
+                if ((parseInt(item.qty) || 0) <= 0) return false;
+                const codeKey = normalizeBarcode(item.barcode);
+                const nameKey = normalizeArabicText(item.name);
+                const wasSoldByBarcode = codeKey && soldKeys.has(`b:${codeKey.replace(/^0+/, '')}`);
+                const wasSoldByName = nameKey && soldKeys.has(`n:${nameKey}`);
+                return !wasSoldByBarcode && !wasSoldByName;
             });
 
-            let slowItems = inventory.filter(item => !soldItemNames.has(normalizeKey(item.name)) && item.qty > 0);
             if (slowItems.length === 0) {
                 container.innerHTML = `<div style="text-align:center; color:#8e8e93; padding:15px; font-size:12px;">ممتاز! لا توجد مواد راكدة أو قليلة الحركة خلال ${type === 'week' ? 'الأسبوع الأخير' : 'الشهر الأخير'}.</div>`;
                 return;
@@ -2560,17 +2751,18 @@
         }
 
         function getSlowMovingReportHTML() {
-            let daysLimit = currentSlowType === 'week' ? 7 : 30;
-            let limitDate = new Date();
-            limitDate.setDate(limitDate.getDate() - daysLimit);
-            let limitDateStr = getLocalDateString(limitDate);
+            const daysLimit = currentSlowType === 'week' ? 7 : 30;
+            const { soldKeys } = getSlowMovingSoldKeys(daysLimit);
 
-            let soldItemNames = new Set();
-            invoicesList.filter(inv => inv.type === 'sales' && inv.date >= limitDateStr).forEach(inv => {
-                if (inv.items) inv.items.forEach(it => soldItemNames.add(normalizeKey(it.name)));
+            const slowItems = inventory.filter(item => {
+                if ((parseInt(item.qty) || 0) <= 0) return false;
+                const codeKey = normalizeBarcode(item.barcode);
+                const nameKey = normalizeArabicText(item.name);
+                const wasSoldByBarcode = codeKey && soldKeys.has(`b:${codeKey.replace(/^0+/, '')}`);
+                const wasSoldByName = nameKey && soldKeys.has(`n:${nameKey}`);
+                return !wasSoldByBarcode && !wasSoldByName;
             });
 
-            let slowItems = inventory.filter(item => !soldItemNames.has(normalizeKey(item.name)) && item.qty > 0);
             let rowsHtml = slowItems.map((it, i) => `
                 <tr>
                     <td style="padding:8px; border-bottom:1px solid #ddd;">${i+1}</td>
@@ -2757,7 +2949,7 @@
             let cogs = 0;
             salesInvs.forEach(inv => {
                 (inv.items || []).forEach(it => {
-                    const invItem = (it.barcode ? fastFindByBarcode(it.barcode) : null) || fastFindByName(it.name);
+                    const invItem = findInventoryItemForLine(it);
                     const unitCost = (typeof it.cost === 'number' && it.cost > 0) ? it.cost : (invItem ? (invItem.cost || 0) : 0);
                     cogs += unitCost * (parseInt(it.qty) || 0);
                 });
@@ -3074,7 +3266,7 @@
             const name = document.getElementById('staff-name-in').value.trim();
             const accessType = document.getElementById('staff-access-type-in').value;
             const role = accessType === 'warehouse' ? 'أمين مخزن (مبيعات ومشتريات فقط)' : 'كاشير مبيعات';
-            const pin = document.getElementById('staff-pin-in').value.trim();
+            const pin = normalizeBarcode(document.getElementById('staff-pin-in').value);
             if (name && pin) {
                 staffMembers.push({ id: Date.now(), name, role, accessType, pin });
                 saveDataToStorage();
@@ -3113,26 +3305,32 @@
         }
 
         function addItemToCart() {
-            const barcode = document.getElementById('barcode-input').value.trim();
+            const barcode = normalizeBarcode(document.getElementById('barcode-input').value);
             const name = document.getElementById('item-name-input').value.trim();
             const qty = parseInt(document.getElementById('qty-input').value) || 0;
             const cost = parseFloat(document.getElementById('cost-price-input').value) || 0;
             const sell = parseFloat(document.getElementById('sell-price-input').value) || 0;
             const price = (currentMode === 'purchases') ? cost : sell;
 
+            clearDuplicateWarning('cart-name-dup-warning');
             if (!name) { alert('يرجى إدخال اسم المادة!'); return; }
             if (qty <= 0) { alert('يرجى إدخال كمية أكبر من صفر!'); return; }
             if (cost < 0 || sell < 0) { alert('لا يُسمح بإدخال أسعار سالبة!'); return; }
             if (price <= 0 && currentMode === 'sales') { alert('يرجى إدخال سعر البيع بشكل صحيح!'); return; }
 
             if (currentMode === 'sales' && currentPayType !== 'return') {
-                const invItem = fastFindByName(name) || (barcode ? fastFindByBarcode(barcode) : null);
+                const invItem = findInventoryItemForLine({ barcode, name });
                 if (invItem && invItem.qty < qty) {
                     if (!confirm(`تنبيه: الكمية المطلوبة (${qty}) أكبر من المتاح بالمخزن (${invItem.qty}). هل تريد المتابعة بالبيع بأي حال؟`)) return;
                 }
             }
 
-            let existingCartItem = currentCart.find(i => normalizeKey(i.name) === normalizeKey(name) && i.price === price);
+            let existingCartItem = currentCart.find(i =>
+                i.price === price && (
+                    (barcode && normalizeBarcode(i.barcode) === barcode) ||
+                    normalizeArabicText(i.name) === normalizeArabicText(name)
+                )
+            );
             if (existingCartItem) {
                 existingCartItem.qty += qty;
                 existingCartItem.total = existingCartItem.qty * existingCartItem.price;
@@ -3218,25 +3416,56 @@
                 return;
             }
 
-            let discount = loggedUserRole === 'warehouse' ? 0 : Math.max(0, parseFloat(document.getElementById('discount-input').value) || 0);
-            let taxPercent = loggedUserRole === 'warehouse' ? 0 : Math.max(0, parseFloat(document.getElementById('tax-input').value) || 0);
-            let subtotal = currentCart.reduce((sum, item) => sum + item.total, 0);
-            let taxableAmount = Math.max(0, subtotal - discount);
-            let taxAmount = taxableAmount * (taxPercent / 100);
-            let total = taxableAmount + taxAmount;
+            rebuildInventoryIndexes();
+            if (currentMode === 'purchases') {
+                for (let i = 0; i < currentCart.length; i++) {
+                    const cItem = currentCart[i];
+                    const cleanName = (cItem.name || '').trim();
+                    const cleanBarcode = normalizeBarcode(cItem.barcode);
+                    const invItem = findInventoryItemForLine({ barcode: cleanBarcode, name: cleanName });
+                    if (!invItem) {
+                        const dup = findDuplicateInventoryItem(cleanName, cleanBarcode, null);
+                        if (dup) {
+                            document.getElementById('item-name-input').value = cleanName;
+                            document.getElementById('barcode-input').value = cleanBarcode;
+                            showDuplicateInventoryAlert(dup, 'حفظ فاتورة المشتريات', 'cart-name-dup-warning', 'item-name-input');
+                            return;
+                        }
+                    }
+                }
+            }
+
+            const discount = loggedUserRole === 'warehouse' ? 0 : Math.max(0, parseFloat(document.getElementById('discount-input').value) || 0);
+            const taxPercent = loggedUserRole === 'warehouse' ? 0 : Math.max(0, parseFloat(document.getElementById('tax-input').value) || 0);
+            const subtotal = currentCart.reduce((sum, item) => sum + item.total, 0);
+            const taxableAmount = Math.max(0, subtotal - discount);
+            const taxAmount = taxableAmount * (taxPercent / 100);
+            const total = taxableAmount + taxAmount;
 
             let customerName = document.getElementById('customer-name-input') ? document.getElementById('customer-name-input').value.trim() : '';
             if (!customerName) customerName = currentMode === 'purchases' ? 'مورد عام' : 'زبون عام';
 
-            let invId = (currentPayType === 'return' ? '#RET-' : (currentMode === 'purchases' ? '#PUR-' : '#INV-')) + Math.floor(1000 + Math.random() * 9000);
-            let statusText = currentPayType === 'cash' ? 'كاش' : (currentPayType === 'credit' ? 'آجل' : 'مسترجع');
-            let todayFormatted = getFormattedTodayDate();
+            const invId = (currentPayType === 'return' ? '#RET-' : (currentMode === 'purchases' ? '#PUR-' : '#INV-')) + Math.floor(1000 + Math.random() * 9000);
+            const statusText = currentPayType === 'cash' ? 'كاش' : (currentPayType === 'credit' ? 'آجل' : 'مسترجع');
+            const todayFormatted = getFormattedTodayDate();
 
             const newInvoice = {
-                id: invId, type: currentMode, payType: currentPayType,
-                customerName, status: statusText, amount: total,
-                discount, tax: taxAmount, date: todayFormatted, cashier: loggedUserName,
-                items: currentCart.map(item => ({ ...item, priceLocked: true }))
+                id: invId,
+                type: currentMode,
+                payType: currentPayType,
+                customerName,
+                status: statusText,
+                amount: total,
+                discount,
+                tax: taxAmount,
+                date: todayFormatted,
+                cashier: loggedUserName,
+                items: currentCart.map(item => ({
+                    ...item,
+                    barcode: normalizeBarcode(item.barcode),
+                    name: (item.name || '').trim(),
+                    priceLocked: true
+                }))
             };
 
             invoicesList.unshift(newInvoice);
@@ -3244,12 +3473,12 @@
             rebuildInventoryIndexes();
             currentCart.forEach((cItem, idx) => {
                 const cleanName = (cItem.name || '').trim();
-                const cleanBarcode = (cItem.barcode || '').trim();
+                const cleanBarcode = normalizeBarcode(cItem.barcode);
                 const qtyVal = parseInt(cItem.qty) || 0;
                 const costVal = parseFloat(cItem.cost) || 0;
                 const sellVal = parseFloat(cItem.sell) || 0;
 
-                let invItem = (cleanBarcode ? fastFindByBarcode(cleanBarcode) : null) || fastFindByName(cleanName);
+                const invItem = findInventoryItemForLine({ barcode: cleanBarcode, name: cleanName });
 
                 if (currentMode === 'purchases') {
                     if (invItem) {
@@ -3285,12 +3514,13 @@
                 else cashBalance -= total;
                 updateCashDisplay();
             } else if (currentPayType === 'credit') {
+                const normalizedParty = normalizeArabicText(customerName);
                 if (currentMode === 'sales') {
-                    let existingCust = customersDebt.find(c => normalizeKey(c.name) === normalizeKey(customerName));
+                    const existingCust = customersDebt.find(c => normalizeArabicText(c.name) === normalizedParty);
                     if (existingCust) existingCust.debt += total;
                     else customersDebt.push({ id: Date.now(), name: customerName, phone: 'غير محدد', debt: total, payments: [] });
                 } else {
-                    let existingSupp = suppliersDebt.find(s => normalizeKey(s.name) === normalizeKey(customerName));
+                    const existingSupp = suppliersDebt.find(s => normalizeArabicText(s.name) === normalizedParty);
                     if (existingSupp) existingSupp.debt += total;
                     else suppliersDebt.push({ id: Date.now(), name: customerName, phone: 'غير محدد', debt: total, payments: [] });
                 }
@@ -3305,6 +3535,7 @@
             saveDataToStorage();
             alert(`تم حفظ الفاتورة (${invId}) وتحديث البيانات بنجاح!`);
             currentCart = [];
+            clearDuplicateWarning('cart-name-dup-warning');
             document.getElementById('discount-input').value = '';
             document.getElementById('tax-input').value = '';
             if (document.getElementById('customer-name-input')) document.getElementById('customer-name-input').value = '';
@@ -3412,12 +3643,12 @@
             if (!container) return;
             container.innerHTML = '';
 
-            const query = normalizeKey(document.getElementById('invoice-search-input')?.value || '');
+            const query = normalizeArabicText(document.getElementById('invoice-search-input')?.value || '');
             const nameMatchedInvoices = invoicesList.filter(inv => {
                 if (!query) return true;
-                return normalizeKey(inv.customerName).includes(query) ||
-                       normalizeKey(inv.id).includes(query) ||
-                       normalizeKey(inv.cashier).includes(query);
+                return normalizeArabicText(inv.customerName).includes(query) ||
+                       normalizeArabicText(inv.id).includes(query) ||
+                       normalizeArabicText(inv.cashier).includes(query);
             });
 
             const salesCash = nameMatchedInvoices.filter(i => i.type === 'sales' && i.payType === 'cash');
@@ -3538,7 +3769,7 @@
         function applyInvoiceEffectToSystem(inv, direction) {
             if (!inv) return;
             (inv.items || []).forEach(item => {
-                const invItem = (item.barcode ? fastFindByBarcode(item.barcode) : null) || fastFindByName(item.name);
+                const invItem = findInventoryItemForLine(item);
                 if (!invItem) return;
                 const qty = parseInt(item.qty) || 0;
                 if (inv.type === 'purchases') invItem.qty += direction * qty;
@@ -3548,16 +3779,16 @@
             if (inv.payType === 'cash') {
                 cashBalance += (inv.type === 'sales' ? direction * inv.amount : -direction * inv.amount);
             } else if (inv.payType === 'credit') {
-                const partyName = normalizeKey(inv.customerName);
+                const partyName = normalizeArabicText(inv.customerName);
                 if (inv.type === 'sales') {
-                    let cust = customersDebt.find(c => normalizeKey(c.name) === partyName);
+                    let cust = customersDebt.find(c => normalizeArabicText(c.name) === partyName);
                     if (!cust && direction === 1) {
                         cust = { id: Date.now(), name: inv.customerName || 'زبون عام', phone: 'غير محدد', debt: 0, payments: [] };
                         customersDebt.push(cust);
                     }
                     if (cust) cust.debt = Math.max(0, cust.debt + direction * inv.amount);
                 } else {
-                    let supp = suppliersDebt.find(s => normalizeKey(s.name) === partyName);
+                    let supp = suppliersDebt.find(s => normalizeArabicText(s.name) === partyName);
                     if (!supp && direction === 1) {
                         supp = { id: Date.now(), name: inv.customerName || 'مورد عام', phone: 'غير محدد', debt: 0, payments: [] };
                         suppliersDebt.push(supp);
@@ -3675,9 +3906,9 @@
         function payInvoice(invId) {
             let inv = invoicesList.find(i => i.id === invId);
             if (!inv) return;
-            const partyName = normalizeKey(inv.customerName);
+            const partyName = normalizeArabicText(inv.customerName);
             if (inv.type === 'sales') {
-                const cust = customersDebt.find(c => normalizeKey(c.name) === partyName);
+                const cust = customersDebt.find(c => normalizeArabicText(c.name) === partyName);
                 if (cust) {
                     if (!cust.payments) cust.payments = [];
                     cust.payments.unshift({ amount: Math.min(cust.debt, inv.amount), date: getFormattedTodayDate() });
@@ -3685,7 +3916,7 @@
                 }
                 inv.status = 'كاش (تم التسديد)'; inv.payType = 'cash'; cashBalance += inv.amount;
             } else {
-                const supp = suppliersDebt.find(s => normalizeKey(s.name) === partyName);
+                const supp = suppliersDebt.find(s => normalizeArabicText(s.name) === partyName);
                 if (supp) {
                     if (!supp.payments) supp.payments = [];
                     supp.payments.unshift({ amount: Math.min(supp.debt, inv.amount), date: getFormattedTodayDate() });
@@ -3770,10 +4001,16 @@
         }
 
         function openItemHistoryModal(itemName) {
+            const targetItem = fastFindByName(itemName);
+            const targetCode = normalizeBarcode(targetItem?.barcode);
+            const targetName = normalizeArabicText(targetItem?.name || itemName);
+
             let historyEvents = [];
             invoicesList.forEach(inv => {
                 if (inv.items) inv.items.forEach(it => {
-                    if (normalizeKey(it.name) === normalizeKey(itemName)) {
+                    const itCode = normalizeBarcode(it.barcode);
+                    const itName = normalizeArabicText(it.name);
+                    if ((targetCode && itCode && targetCode.replace(/^0+/, '') === itCode.replace(/^0+/, '')) || itName === targetName) {
                         historyEvents.push({
                             date: inv.date,
                             type: inv.type === 'purchases' ? 'شراء توريد' : (inv.payType === 'return' ? 'استرجاع مبيعات' : 'بيع مادة'),
@@ -3805,7 +4042,11 @@
             document.getElementById('modal-body').innerHTML = `
                 <div style="display: flex; justify-content: space-between; align-items: center;"><h3 style="color: #34c759; font-size:16px;">إضافة مادة جديدة للمخزن</h3><i class="fa-solid fa-xmark" style="cursor: pointer; font-size: 20px; color:#8e8e93;" onclick="closeModal()"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
                 <div class="input-group"><label>الباركود</label><input type="text" id="new-barcode" class="input-field" placeholder="اختياري"></div>
-                <div class="input-group"><label>اسم المادة</label><input type="text" id="new-name" class="input-field" placeholder="اسم المنتج"></div>
+                <div class="input-group">
+                    <label>اسم المادة</label>
+                    <input type="text" id="new-name" class="input-field" placeholder="اسم المنتج" oninput="clearDuplicateWarning('new-name-dup-warning')">
+                    <div id="new-name-dup-warning" class="dup-warning-box"></div>
+                </div>
                 <div class="input-group"><label>الكمية الأولية بالمخزن</label><input type="number" id="new-qty" class="input-field" value="10"></div>
                 <div class="row-prices">
                     <div class="input-group"><label>سعر التكلفة (د.ع)</label><input type="number" id="new-cost" class="input-field" placeholder="0.00"></div>
@@ -3817,12 +4058,22 @@
         }
 
         function saveNewInventoryItem() {
-            const name = document.getElementById('new-name').value.trim();
-            const barcode = document.getElementById('new-barcode').value.trim();
+            const nameEl = document.getElementById('new-name');
+            const name = nameEl ? nameEl.value.trim() : '';
+            const barcode = normalizeBarcode(document.getElementById('new-barcode').value);
             const qty = parseInt(document.getElementById('new-qty').value) || 0;
             const cost = parseFloat(document.getElementById('new-cost').value) || 0;
             const sell = parseFloat(document.getElementById('new-sell').value) || 0;
+
+            clearDuplicateWarning('new-name-dup-warning');
             if (!name) { alert('يرجى كتابة اسم المادة!'); return; }
+
+            const dup = findDuplicateInventoryItem(name, barcode, null);
+            if (dup) {
+                showDuplicateInventoryAlert(dup, 'إضافة المادة الجديدة', 'new-name-dup-warning', 'new-name');
+                return;
+            }
+
             inventory.unshift({ id: Date.now(), name, barcode, qty, cost, sell });
             rebuildInventoryIndexes();
             logActivity('إضافة للمخزن', `تمت إضافة المادة (${name}) بالكمية (${qty}) أول مرة`);
@@ -3839,12 +4090,34 @@
         }
 
         function filterInventory() {
-            const query = normalizeKey(document.getElementById('search-inventory').value);
-            if (!query) { renderInventory(inventory); return; }
-            renderInventory(inventory.filter(item =>
-                (item.name && normalizeKey(item.name).includes(query)) ||
-                (item.barcode && normalizeKey(item.barcode).includes(query))
-            ));
+            const searchEl = document.getElementById('search-inventory');
+            const rawQuery = searchEl ? searchEl.value.trim() : '';
+            if (!rawQuery) {
+                renderInventory(inventory);
+                return;
+            }
+
+            const normQuery = normalizeArabicText(rawQuery);
+            const compactQuery = normQuery.replace(/\s+/g, '');
+            const barcodeQuery = normalizeBarcode(rawQuery);
+            const strippedBarcodeQuery = barcodeQuery.replace(/^0+/, '');
+
+            const filtered = inventory.filter(item => {
+                const nameMatch = item.name && (
+                    normalizeArabicText(item.name).includes(normQuery) ||
+                    normalizeArabicText(item.name).replace(/\s+/g, '').includes(compactQuery)
+                );
+
+                const normCode = normalizeBarcode(item.barcode);
+                const barcodeMatch = Boolean(barcodeQuery && normCode && (
+                    normCode.includes(barcodeQuery) ||
+                    (strippedBarcodeQuery && normCode.replace(/^0+/, '').includes(strippedBarcodeQuery))
+                ));
+
+                return nameMatch || barcodeMatch;
+            });
+
+            renderInventory(filtered);
         }
 
         function openEditModal(id) {
@@ -3853,7 +4126,11 @@
             document.getElementById('modal-body').innerHTML = `
                 <div style="display: flex; justify-content: space-between; align-items: center;"><h3 style="color: #007aff; font-size:16px;">تعديل مادة: ${item.name}</h3><i class="fa-solid fa-xmark" style="cursor: pointer; font-size: 20px; color:#8e8e93;" onclick="closeModal()"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
                 <div class="input-group"><label>الباركود</label><input type="text" id="edit-barcode" class="input-field" value="${item.barcode || ''}"></div>
-                <div class="input-group"><label>اسم المادة</label><input type="text" id="edit-name" class="input-field" value="${item.name}"></div>
+                <div class="input-group">
+                    <label>اسم المادة</label>
+                    <input type="text" id="edit-name" class="input-field" value="${item.name}" oninput="clearDuplicateWarning('edit-name-dup-warning')">
+                    <div id="edit-name-dup-warning" class="dup-warning-box"></div>
+                </div>
                 <div class="input-group"><label>العدد بالمخزن</label><input type="number" id="edit-qty" class="input-field" value="${item.qty}"></div>
                 <div class="row-prices">
                     <div class="input-group"><label>سعر التكلفة (د.ع)</label><input type="number" id="edit-cost" class="input-field" value="${item.cost}"></div>
@@ -3867,8 +4144,22 @@
         function saveInventoryChanges(id) {
             const item = inventory.find(i => i.id === id);
             if (!item) return;
-            item.barcode = document.getElementById('edit-barcode').value.trim();
-            item.name = document.getElementById('edit-name').value.trim();
+
+            const nameEl = document.getElementById('edit-name');
+            const newName = nameEl ? nameEl.value.trim() : '';
+            const newBarcode = normalizeBarcode(document.getElementById('edit-barcode').value);
+
+            clearDuplicateWarning('edit-name-dup-warning');
+            if (!newName) { alert('يرجى كتابة اسم المادة!'); return; }
+
+            const dup = findDuplicateInventoryItem(newName, newBarcode, id);
+            if (dup) {
+                showDuplicateInventoryAlert(dup, 'تعديل المادة', 'edit-name-dup-warning', 'edit-name');
+                return;
+            }
+
+            item.barcode = newBarcode;
+            item.name = newName;
             item.qty = parseInt(document.getElementById('edit-qty').value) || 0;
             item.cost = parseFloat(document.getElementById('edit-cost').value) || 0;
             item.sell = parseFloat(document.getElementById('edit-sell').value) || 0;
@@ -4000,156 +4291,207 @@
                     list.innerHTML += `<div class="account-item"><div class="item-info"><span class="item-name">${s.name}</span><span class="item-details">${s.phone}</span></div><div><b style="color:#ff3b30;">${s.debt.toLocaleString()} د.ع</b> <button type="button" onclick="paySupplierDebtModal(${s.id})" style="background:#34c759; color:#fff; border:none; padding:6px 10px; border-radius:8px; cursor:pointer;">تسديد</button></div></div>`;
                 });
             } else if (tab === 'reconcile') {
-                addBtn.style.display = 'none';
-                list.innerHTML = `
-                    <div style="background:linear-gradient(135deg, #007aff, #0056b3); color:white; border-radius:20px; padding:18px; display:flex; flex-direction:column; gap:12px;">
-                        <div style="font-size:15px; font-weight:bold;"><i class="fa-solid fa-vault"></i> مطابقة الصندوق المالي نهاية اليوم</div>
-                        <div style="font-size:13px;">الرصيد الحالي بالصندوق: <b>${cashBalance.toLocaleString()} د.ع</b></div>
-                        <input type="number" id="actual-cash-input" class="input-field" placeholder="المبلغ الفعلي" style="background:white; color:#1c1c1e;" oninput="calculateReconciliationDiff()">
-                        <div id="reconcile-diff-display" style="font-size:14px; font-weight:bold; text-align:center;">الفرق: 0 د.ع</div>
-                        <button type="button" class="btn-save" style="background:#34c759;" onclick="saveCashReconciliation()">اعتماد ومطابقة الصندوق</button>
-                    </div>
-                `;
+                addBtn.style.display = 'flex';
+                addBtn.innerHTML = '<i class="fa-solid fa-scale-balanced"></i> تسجيل جرد ومطابقة الصندوق الآن';
+                if (cashReconciliations.length === 0) {
+                    list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:18px;">لا توجد سجلات مطابقة للصندوق بعد.</div>';
+                } else {
+                    cashReconciliations.forEach(r => {
+                        const color = r.diff === 0 ? '#16a34a' : '#dc2626';
+                        list.innerHTML += `
+                            <div class="account-item" style="border-right:4px solid ${color};">
+                                <div class="item-info">
+                                    <span class="item-name">مطابقة ${r.date}</span>
+                                    <span class="item-details">دفتري: ${r.systemCash.toLocaleString()} | فعلي: ${r.actualCash.toLocaleString()} | بواسطة: ${r.user}</span>
+                                </div>
+                                <b style="color:${color};">الفرق: ${r.diff >= 0 ? '+' : ''}${r.diff.toLocaleString()} د.ع</b>
+                            </div>
+                        `;
+                    });
+                }
             }
-        }
-
-        function calculateReconciliationDiff() {
-            const actual = parseFloat(document.getElementById('actual-cash-input').value) || 0;
-            const diff = actual - cashBalance;
-            const display = document.getElementById('reconcile-diff-display');
-            display.innerHTML = diff === 0 ? '✓ الصندوق مطابق تماماً' : (diff > 0 ? `⚠️ فائض: +${diff.toLocaleString()} د.ع` : `❌ عجز: ${diff.toLocaleString()} د.ع`);
-        }
-
-        function saveCashReconciliation() {
-            const actual = parseFloat(document.getElementById('actual-cash-input').value) || 0;
-            cashReconciliations.unshift({ id: Date.now(), date: getFormattedTodayDate(), systemBalance: cashBalance, actualBalance: actual, diff: actual - cashBalance, user: loggedUserName });
-            saveDataToStorage();
-            alert('تم تسجيل عملية مطابقة الصندوق بنجاح!');
-            renderAccountsTab('reconcile');
         }
 
         function openAddAccountItemModal() {
             if (currentAccTab === 'expenses') {
-                document.getElementById('modal-body').innerHTML = `<h3>تسجيل مصروف يومي</h3><div class="input-group"><label>العنوان</label><input type="text" id="exp-title" class="input-field"></div><div class="input-group"><label>المبلغ</label><input type="number" id="exp-amount" class="input-field"></div><button type="button" class="btn-save" onclick="saveNewExpense()">حفظ</button>`;
+                document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3>تسجيل مصروف جديد</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><div class="input-group"><label>بيان المصروف</label><input type="text" id="exp-title" class="input-field" placeholder="إيجار، كهرباء، صيانة..."></div><div class="input-group"><label>المبلغ (د.ع)</label><input type="number" id="exp-amount" class="input-field" placeholder="0.00"></div><button type="button" class="btn-save" onclick="saveExpense()">حفظ المصروف وخصمه من الصندوق</button>`;
+            } else if (currentAccTab === 'reconcile') {
+                document.getElementById('modal-body').innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;"><h3>مطابقة وجرد الصندوق</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
+                    <div class="summary-row"><span>الرصيد الدفتري في النظام:</span> <b>${cashBalance.toLocaleString()} د.ع</b></div>
+                    <div class="input-group"><label>الرصيد الفعلي المعدود يدوياً (د.ع)</label><input type="number" id="actual-cash-in" class="input-field" value="${cashBalance}"></div>
+                    <div class="input-group"><label>ملاحظة</label><input type="text" id="reconcile-note-in" class="input-field" placeholder="جرد نهاية الوردية"></div>
+                    <button type="button" class="btn-save" onclick="saveCashReconciliation()">حفظ سجل المطابقة</button>
+                `;
             } else {
-                const isSupp = currentAccTab === 'suppliers';
-                document.getElementById('modal-body').innerHTML = `<h3>${isSupp ? 'إضافة دين مورد' : 'إضافة دين زبون'}</h3><div class="input-group"><label>الاسم</label><input type="text" id="debt-name" class="input-field"></div><div class="input-group"><label>الهاتف</label><input type="text" id="debt-phone" class="input-field"></div><div class="input-group"><label>المبلغ</label><input type="number" id="debt-amount" class="input-field"></div><button type="button" class="btn-save" onclick="saveNewDebt('${isSupp ? 'supplier' : 'customer'}')">حفظ</button>`;
+                const isCust = currentAccTab === 'customers';
+                document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3>إضافة ${isCust?'زبون':'مورد'}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><div class="input-group"><label>الاسم</label><input type="text" id="acc-name" class="input-field"></div><div class="input-group"><label>رقم الهاتف</label><input type="text" id="acc-phone" class="input-field"></div><div class="input-group"><label>الدين الأولي (د.ع)</label><input type="number" id="acc-debt" class="input-field" value="0"></div><button type="button" class="btn-save" onclick="saveAccountItem('${isCust?'customers':'suppliers'}')">حفظ</button>`;
             }
             document.getElementById('app-modal').style.display = 'flex';
         }
 
-        function saveNewExpense() {
-            const title = document.getElementById('exp-title').value.trim();
-            const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
-            if (!title || amount <= 0) return;
-            expensesList.unshift({ id: Date.now(), title, amount, date: getLocalDateString() });
-            cashBalance -= amount; updateCashDisplay(); saveDataToStorage(); closeModal(); renderAccountsTab('expenses');
+        function saveCashReconciliation() {
+            const actualCash = parseFloat(document.getElementById('actual-cash-in').value);
+            if (isNaN(actualCash) || actualCash < 0) { alert('يرجى إدخال رصيد فعلي صحيح.'); return; }
+            const diff = actualCash - cashBalance;
+            const note = (document.getElementById('reconcile-note-in')?.value || '').trim() || 'جرد صندوق';
+            cashReconciliations.unshift({ id: Date.now(), date: getFormattedTodayDate(), systemCash: cashBalance, actualCash, diff, note, user: loggedUserName });
+            logActivity('مطابقة صندوق', `${note} | دفتري: ${cashBalance.toLocaleString()} | فعلي: ${actualCash.toLocaleString()} | فرق: ${diff.toLocaleString()}`, diff);
+            saveDataToStorage();
+            renderAccountsTab('reconcile');
+            closeModal();
+            alert('تم تسجيل مطابقة الصندوق بنجاح!');
         }
 
-        function saveNewDebt(type) {
-            const name = document.getElementById('debt-name').value.trim();
-            const phone = document.getElementById('debt-phone').value.trim() || 'غير محدد';
-            const debt = parseFloat(document.getElementById('debt-amount').value) || 0;
-            if (!name || debt <= 0) return;
-            if (type === 'customer') customersDebt.push({ id: Date.now(), name, phone, debt, payments: [] });
-            else suppliersDebt.push({ id: Date.now(), name, phone, debt, payments: [] });
-            saveDataToStorage(); closeModal(); renderAccountsTab(type === 'customer' ? 'customers' : 'suppliers');
+        function saveExpense() {
+            const title = document.getElementById('exp-title').value.trim();
+            const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
+            if (title && amount > 0) {
+                expensesList.unshift({ id: Date.now(), title, amount, date: getLocalDateString() });
+                cashBalance -= amount;
+                logActivity('تسجيل مصروف', `مصروف (${title})`, amount);
+                saveDataToStorage(); updateCashDisplay(); renderAccountsTab('expenses'); closeModal();
+            }
+        }
+
+        function saveAccountItem(type) {
+            const name = document.getElementById('acc-name').value.trim();
+            const phone = document.getElementById('acc-phone').value.trim() || 'غير محدد';
+            const debt = parseFloat(document.getElementById('acc-debt').value) || 0;
+            if (name) {
+                if (type === 'customers') customersDebt.push({ id: Date.now(), name, phone, debt, payments: [] });
+                else suppliersDebt.push({ id: Date.now(), name, phone, debt, payments: [] });
+                logActivity('إضافة حساب', `إضافة (${name}) لقسم ${type==='customers'?'الزبائن':'الموردين'}`, debt);
+                saveDataToStorage(); renderAccountsTab(type); closeModal();
+            }
         }
 
         function payCustomerDebtModal(id) {
-            const amt = parseFloat(prompt('أدخل مبلغ التسديد:') || '0');
-            const cust = customersDebt.find(c => c.id === id);
-            if (!cust || amt <= 0) return;
-            const payAmt = Math.min(cust.debt, amt);
-            cust.debt -= payAmt; cashBalance += payAmt; updateCashDisplay(); saveDataToStorage(); renderAccountsTab('customers');
+            const c = customersDebt.find(x => x.id === id);
+            if (!c) return;
+            document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3>تسديد دين الزبون: ${c.name}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><p style="font-size:13px;">الدين الحالي: <b style="color:#ff3b30;">${c.debt.toLocaleString()} د.ع</b></p><div class="input-group"><label>المبلغ المسدد (د.ع)</label><input type="number" id="pay-amt" class="input-field" value="${c.debt}"></div><button type="button" class="btn-pay" onclick="confirmCustomerDebtPay(${c.id})">تأكيد التسديد وإضافة للصندوق</button>`;
+            document.getElementById('app-modal').style.display = 'flex';
+        }
+
+        function confirmCustomerDebtPay(id) {
+            const c = customersDebt.find(x => x.id === id);
+            const amt = parseFloat(document.getElementById('pay-amt').value) || 0;
+            if (c && amt > 0) {
+                const paid = Math.min(amt, c.debt);
+                c.debt -= paid;
+                cashBalance += paid;
+                if (!c.payments) c.payments = [];
+                c.payments.unshift({ amount: paid, date: getFormattedTodayDate() });
+                logActivity('تسديد دين', `تسديد من الزبون (${c.name})`, paid);
+                saveDataToStorage(); updateCashDisplay(); renderAccountsTab('customers'); closeModal();
+            }
         }
 
         function paySupplierDebtModal(id) {
-            const amt = parseFloat(prompt('أدخل مبلغ التسديد للمورد:') || '0');
-            const supp = suppliersDebt.find(s => s.id === id);
-            if (!supp || amt <= 0) return;
-            const payAmt = Math.min(supp.debt, amt);
-            supp.debt -= payAmt; cashBalance -= payAmt; updateCashDisplay(); saveDataToStorage(); renderAccountsTab('suppliers');
+            const s = suppliersDebt.find(x => x.id === id);
+            if (!s) return;
+            document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3>تسديد دين المورد: ${s.name}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><p style="font-size:13px;">الدين الحالي: <b style="color:#ff3b30;">${s.debt.toLocaleString()} د.ع</b></p><div class="input-group"><label>المبلغ المسدد (د.ع)</label><input type="number" id="pay-amt" class="input-field" value="${s.debt}"></div><button type="button" class="btn-pay" onclick="confirmSupplierDebtPay(${s.id})">تأكيد التسديد وخصم من الصندوق</button>`;
+            document.getElementById('app-modal').style.display = 'flex';
+        }
+
+        function confirmSupplierDebtPay(id) {
+            const s = suppliersDebt.find(x => x.id === id);
+            const amt = parseFloat(document.getElementById('pay-amt').value) || 0;
+            if (s && amt > 0) {
+                const paid = Math.min(amt, s.debt);
+                s.debt -= paid;
+                cashBalance -= paid;
+                if (!s.payments) s.payments = [];
+                s.payments.unshift({ amount: paid, date: getFormattedTodayDate() });
+                logActivity('تسديد مورد', `تسديد للمورد (${s.name})`, paid);
+                saveDataToStorage(); updateCashDisplay(); renderAccountsTab('suppliers'); closeModal();
+            }
         }
 
         function openCashActionModal(type) {
             const isDep = type === 'deposit';
-            document.getElementById('modal-body').innerHTML = `<h3>${isDep ? 'إيداع سيولة' : 'سحب كاش'}</h3><div class="input-group"><label>المبلغ</label><input type="number" id="cash-action-amount" class="input-field"></div><div class="input-group"><label>ملاحظة</label><input type="text" id="cash-action-note" class="input-field"></div><button type="button" class="btn-save" onclick="processCashAction('${type}')">تأكيد</button>`;
+            document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3>${isDep?'إيداع سيولة نقدية':'سحب نقدي من الصندوق'}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><div class="input-group"><label>المبلغ (د.ع)</label><input type="number" id="cash-amt" class="input-field" placeholder="0.00"></div><div class="input-group"><label>السبب / ملاحظة</label><input type="text" id="cash-note" class="input-field" placeholder="ملاحظة..."></div><button type="button" class="btn-pay" style="background:${isDep?'#34c759':'#ff3b30'};" onclick="confirmCashAction('${type}')">تأكيد</button>`;
             document.getElementById('app-modal').style.display = 'flex';
         }
 
-        function processCashAction(type) {
-            const amt = parseFloat(document.getElementById('cash-action-amount').value) || 0;
-            if (amt <= 0) return;
-            cashBalance += (type === 'deposit' ? amt : -amt);
-            updateCashDisplay(); saveDataToStorage(); closeModal();
+        function confirmCashAction(type) {
+            const amt = parseFloat(document.getElementById('cash-amt').value) || 0;
+            const note = document.getElementById('cash-note').value.trim() || (type==='deposit'?'إيداع نقدي':'سحب نقدي');
+            if (amt > 0) {
+                if (type === 'deposit') cashBalance += amt; else cashBalance -= amt;
+                logActivity(type==='deposit'?'إيداع سيولة':'سحب كاش', note, amt);
+                saveDataToStorage(); updateCashDisplay(); closeModal();
+            }
         }
 
         function updateSmartDashboard() {
-            let now = new Date();
-            let todayStr = getLocalDateString(now);
-            let yesterday = new Date(now); yesterday.setDate(yesterday.getDate() - 1);
-            let yesterdayStr = getLocalDateString(yesterday);
+            const today = new Date(), yesterday = new Date();
+            yesterday.setDate(today.getDate() - 1);
+            const todayStr = getLocalDateString(today), yesterdayStr = getLocalDateString(yesterday);
 
-            let todaySales = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(todayStr)).reduce((s, i) => s + i.amount, 0);
-            let yesterdaySales = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(yesterdayStr)).reduce((s, i) => s + i.amount, 0);
+            const todaySales = invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return' && i.date.startsWith(todayStr)).reduce((s, i) => s + i.amount, 0);
+            const yesterdaySales = invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return' && i.date.startsWith(yesterdayStr)).reduce((s, i) => s + i.amount, 0);
 
             document.getElementById('today-sales-display').innerText = todaySales.toLocaleString() + ' د.ع';
-            let badge = document.getElementById('sales-growth-badge');
+            let badgeText = "مقارنة بأمس: --";
             if (yesterdaySales > 0) {
-                let growth = ((todaySales - yesterdaySales) / yesterdaySales * 100).toFixed(1);
-                badge.innerText = growth >= 0 ? `▲ ارتفاع ${growth}% عن أمس` : `▼ انخفاض ${Math.abs(growth)}% عن أمس`;
-            } else badge.innerText = 'مقارنة بأمس: لا بيانات كافية';
-            document.getElementById('low-stock-count-display').innerText = inventory.filter(i => i.qty <= 5).length + ' مواد';
+                let growth = (((todaySales - yesterdaySales) / yesterdaySales) * 100).toFixed(1);
+                badgeText = growth >= 0 ? `مقارنة بأمس: ↗ +${growth}%` : `مقارنة بأمس: ↘ ${growth}%`;
+            } else if (todaySales > 0) badgeText = "مقارنة بأمس: ↗ جديد";
+            document.getElementById('sales-growth-badge').innerText = badgeText;
+
+            let lowStockCount = inventory.filter(i => i.qty <= 5).length;
+            document.getElementById('low-stock-count-display').innerText = lowStockCount + ' مواد';
         }
 
         function renderWeeklyChart() {
-            const ctx = document.getElementById('weeklySalesChart').getContext('2d');
-            if (myWeeklyChart) myWeeklyChart.destroy();
+            const ctx = document.getElementById('weeklySalesChart');
+            if (!ctx) return;
             let labels = [], dataValues = [];
             for (let i = 6; i >= 0; i--) {
                 let d = new Date(); d.setDate(d.getDate() - i);
                 let dStr = getLocalDateString(d);
                 labels.push(dStr.substring(5));
-                dataValues.push(invoicesList.filter(inv => inv.type === 'sales' && inv.date.startsWith(dStr)).reduce((s, inv) => s + inv.amount, 0));
+                dataValues.push(invoicesList.filter(inv => inv.type === 'sales' && inv.payType !== 'return' && inv.date.startsWith(dStr)).reduce((s, inv) => s + inv.amount, 0));
             }
-            myWeeklyChart = new Chart(ctx, {
+            if (myWeeklyChart) myWeeklyChart.destroy();
+            myWeeklyChart = new Chart(ctx.getContext('2d'), {
                 type: 'bar',
-                data: { labels, datasets: [{ label: 'المبيعات اليومية (د.ع)', data: dataValues, backgroundColor: 'rgba(175, 82, 222, 0.7)', borderColor: '#af52de', borderWidth: 2, borderRadius: 8 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                data: { labels, datasets: [{ label: 'المبيعات اليومية (د.ع)', data: dataValues, backgroundColor: '#af52de', borderRadius: 6 }] },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
             });
         }
 
-        function filterReportsByDate() {
-            renderReportsTab(currentRepTab, document.getElementById('report-date-filter').value);
-        }
+        function filterReportsByDate() { renderReportsTab(currentRepTab); }
 
-        function renderReportsTab(tab, filterDate = null) {
+        function renderReportsTab(tab) {
             currentRepTab = tab;
             const list = document.getElementById('reports-list');
+            const filterDate = document.getElementById('report-date-filter').value;
             list.innerHTML = '';
 
             if (tab === 'activities') {
-                const items = filterDate ? activitiesLog.filter(a => a.date === filterDate) : activitiesLog;
-                if (!items.length) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:25px;">لا توجد حركات مسجلة لهذا التاريخ</div>'; return; }
-                items.slice(0, 60).forEach(act => {
-                    list.innerHTML += `<div class="activity-item"><div class="item-info"><span class="item-name">${act.action}</span><span class="item-details">${act.details}</span><span class="item-details">${act.user || 'المالك'} | ${act.fullDate}</span></div>${act.amount > 0 ? `<b style="color:#007aff;">${act.amount.toLocaleString()} د.ع</b>` : ''}</div>`;
+                let logs = filterDate ? activitiesLog.filter(a => a.date === filterDate) : activitiesLog;
+                if (logs.length === 0) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد حركات مسجلة في هذا التاريخ</div>'; return; }
+                logs.forEach(a => {
+                    list.innerHTML += `<div class="activity-item"><div class="item-info"><span class="item-name">[${a.action}] - ${a.user}</span><span class="item-details">${a.details}</span></div><div style="text-align:left;"><div style="font-size:11px; color:#8e8e93;">${a.fullDate}</div>${a.amount > 0 ? `<div style="font-weight:bold; color:#007aff; font-size:13px;">${a.amount.toLocaleString()} د.ع</div>` : ''}</div></div>`;
                 });
             } else if (tab === 'sales') {
-                let salesInvoices = invoicesList.filter(i => i.type === 'sales' && (!filterDate || i.date.startsWith(filterDate)));
-                if (!salesInvoices.length) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:25px;">لا توجد مبيعات مسجلة</div>'; return; }
-                salesInvoices.slice(0, 60).forEach(inv => {
-                    list.innerHTML += `<div class="report-stat-card"><div class="item-info"><span class="item-name">${inv.id} (${inv.status})</span><span class="item-details">${inv.date}</span></div><span style="font-weight:bold; color:#007aff;">${inv.amount.toLocaleString()} د.ع</span></div>`;
+                let filtered = filterDate ? invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(filterDate)) : invoicesList.filter(i => i.type === 'sales');
+                let total = filtered.reduce((s, i) => s + i.amount, 0);
+                list.innerHTML = `<div class="report-stat-card" style="background:#f3e5f5; border-color:#af52de;"><span class="item-name">مجموع المبيعات</span><span style="font-weight:bold; color:#af52de; font-size:16px;">${total.toLocaleString()} د.ع</span></div>`;
+                filtered.forEach(inv => {
+                    list.innerHTML += `<div class="report-stat-card"><div class="item-info"><span class="item-name">${inv.id} (${inv.customerName || 'عام'})</span><span class="item-details">${inv.date} - ${inv.cashier || 'المالك'}</span></div><div style="font-weight:bold;">${inv.amount.toLocaleString()} د.ع</div></div>`;
                 });
             } else if (tab === 'top_items') {
-                let itemCounts = {};
-                invoicesList.filter(i => i.type === 'sales').forEach(inv => {
-                    if (inv.items) inv.items.forEach(it => { itemCounts[it.name] = (itemCounts[it.name] || 0) + it.qty; });
+                let counts = {};
+                invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return').forEach(inv => {
+                    if (inv.items) inv.items.forEach(it => { counts[it.name] = (counts[it.name] || 0) + it.qty; });
                 });
-                let sorted = Object.entries(itemCounts).sort((a, b) => b[1] - a[1]);
-                if (!sorted.length) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:25px;">لا توجد بيانات كافية بعد</div>'; return; }
-                sorted.slice(0, 30).forEach(([name, qty], i) => {
-                    list.innerHTML += `<div class="report-stat-card"><div class="item-info"><span class="item-name">#${i+1} ${name}</span></div><span class="badge badge-cash">مباع: ${qty} قطعة</span></div>`;
+                let sorted = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+                if (sorted.length === 0) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد بيانات مبيعات كافية</div>'; return; }
+                sorted.forEach(([name, qty], i) => {
+                    list.innerHTML += `<div class="report-stat-card"><span class="item-name">#${i+1} ${name}</span><span class="badge badge-cash">مبيعات: ${qty} قطعة</span></div>`;
                 });
             }
         }
@@ -4164,13 +4506,21 @@
                     { facingMode: "environment" },
                     { fps: 15, qrbox: { width: 240, height: 240 } },
                     (decodedText) => {
-                        let now = Date.now();
-                        if (decodedText === lastScannedCode && (now - lastScanTime) < 1500) return;
-                        lastScannedCode = decodedText; lastScanTime = now;
-                        playSuccessBeep();
-                        document.getElementById('barcode-input').value = decodedText.trim();
+                        const cleanCode = normalizeBarcode(decodedText);
+                        const now = Date.now();
+                        if (cleanCode === lastScannedCode && (now - lastScanTime) < 1800) return;
+                        lastScannedCode = cleanCode;
+                        lastScanTime = now;
+                        document.getElementById('barcode-input').value = cleanCode;
                         autoFillFromBarcode();
-                        stopCamera();
+                        playSuccessBeep();
+                        if (currentMode === 'sales' && currentPayType !== 'return') {
+                            const item = fastFindByBarcode(cleanCode);
+                            if (item && item.qty > 0) {
+                                document.getElementById('qty-input').value = '1';
+                                addItemToCart();
+                            }
+                        }
                     },
                     () => {}
                 ).catch(err => { alert('تعذر فتح الكاميرا: ' + err); readerDiv.style.display = 'none'; });
@@ -4180,13 +4530,12 @@
         function stopCamera() {
             const readerDiv = document.getElementById('reader');
             if (html5QrCode && html5QrCode.isScanning) {
-                html5QrCode.stop().then(() => { if (readerDiv) readerDiv.style.display = 'none'; }).catch(() => {});
-            } else if (readerDiv) readerDiv.style.display = 'none';
+                html5QrCode.stop().then(() => { readerDiv.style.display = 'none'; }).catch(() => {});
+            } else readerDiv.style.display = 'none';
         }
 
-        function closeModal() {
-            document.getElementById('app-modal').style.display = 'none';
-        }
+        function closeModal() { document.getElementById('app-modal').style.display = 'none'; }
+        window.onclick = function(event) { if (event.target == document.getElementById('app-modal')) closeModal(); };
     </script>
 </body>
 </html>
