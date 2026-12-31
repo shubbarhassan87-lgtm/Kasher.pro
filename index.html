@@ -173,9 +173,7 @@
             transition: transform 0.12s ease;
         }
 
-        .btn-wa-top:active {
-            transform: scale(0.96);
-        }
+        .btn-wa-top:active { transform: scale(0.96); }
 
         .btn-back {
             background: #e5e5ea;
@@ -246,22 +244,8 @@
         .card-invoices { background: linear-gradient(135deg, #ff9500, #c67000); }
         .card-accounts { background: linear-gradient(135deg, #ffcc00, #b28f00); color: #1c1c1e; }
         .card-accounts i { color: #1c1c1e; }
-        .card-reports { 
-            background: linear-gradient(135deg, #af52de, #7928a3); 
-            grid-column: span 2; 
-            aspect-ratio: auto; 
-            padding: 18px 16px;
-            flex-direction: row; 
-            gap: 14px; 
-        }
-        .card-settings { 
-            background: linear-gradient(135deg, #48484a, #1c1c1e);
-            grid-column: span 2; 
-            aspect-ratio: auto;
-            padding: 18px 16px;
-            flex-direction: row;
-            gap: 14px;
-        }
+        .card-reports { background: linear-gradient(135deg, #af52de, #7928a3); grid-column: span 2; aspect-ratio: auto; padding: 18px 16px; flex-direction: row; gap: 14px; }
+        .card-settings { background: linear-gradient(135deg, #48484a, #1c1c1e); grid-column: span 2; aspect-ratio: auto; padding: 18px 16px; flex-direction: row; gap: 14px; }
 
         #action-screen, #invoices-screen, #inventory-screen, #accounts-screen, #reports-screen, #needs-screen, #settings-screen {
             display: none;
@@ -271,12 +255,7 @@
             width: 100%;
         }
 
-        .laptop-split-layout {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            width: 100%;
-        }
+        .laptop-split-layout { display: flex; flex-direction: column; gap: 16px; width: 100%; }
 
         .form-card, .summary-card, .invoices-card, .inventory-card, .accounts-card, .reports-card, .needs-card, .settings-card, .cart-card {
             background: #ffffff;
@@ -307,16 +286,22 @@
             white-space: nowrap;
         }
 
+        @media (max-width: 390px) {
+            .invoice-filter-pills {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .inv-filter-btn {
+                padding: 8px 4px;
+                font-size: 11px;
+            }
+        }
+
         .inv-filter-btn.active-all { background: #007aff; color: #ffffff; border-color: #007aff; }
         .inv-filter-btn.active-cash { background: #34c759; color: #ffffff; border-color: #34c759; }
         .inv-filter-btn.active-credit { background: #ff9500; color: #ffffff; border-color: #ff9500; }
         .inv-filter-btn.active-return { background: #ff3b30; color: #ffffff; border-color: #ff3b30; }
 
-        .invoices-summary-bar {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 8px;
-        }
+        .invoices-summary-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 
         .inv-sum-box {
             background: #f8f8fa;
@@ -333,13 +318,7 @@
         .inv-sum-box.pur-cash-mini { background: #eff6ff; border-color: #bfdbfe; }
         .inv-sum-box.pur-credit-mini { background: #fff1f2; border-color: #fecdd3; }
 
-        .quick-items-container {
-            display: flex;
-            gap: 8px;
-            overflow-x: auto;
-            padding-bottom: 4px;
-            -webkit-overflow-scrolling: touch;
-        }
+        .quick-items-container { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
         .quick-item-btn {
             background: linear-gradient(135deg, #eef2ff, #e0e7ff);
             border: 1px solid #c7d2fe;
@@ -358,45 +337,14 @@
         .quick-item-name { font-weight: 800; font-size: 13px; color: #1e3a8a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 105px; }
         .quick-item-price { font-size: 12px; color: #2563eb; font-weight: bold; }
 
-        .type-toggle {
-            display: flex;
-            background: #e5e5ea;
-            border-radius: 12px;
-            padding: 4px;
-            gap: 4px;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        .type-toggle label {
-            flex: 1;
-            text-align: center;
-            padding: 9px 10px;
-            font-size: 12px;
-            font-weight: 700;
-            border-radius: 9px;
-            cursor: pointer;
-            color: #3a3a3c;
-            white-space: nowrap;
-            transition: all 0.2s ease;
-        }
-
+        .type-toggle { display: flex; background: #e5e5ea; border-radius: 12px; padding: 4px; gap: 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .type-toggle label { flex: 1; text-align: center; padding: 9px 10px; font-size: 12px; font-weight: 700; border-radius: 9px; cursor: pointer; color: #3a3a3c; white-space: nowrap; transition: all 0.2s ease; }
         .type-toggle input { display: none; }
         .type-toggle input:checked + label { background: #ffffff; color: #007aff; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
 
-        .input-group {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-            position: relative;
-        }
-
+        .input-group { display: flex; flex-direction: column; gap: 5px; position: relative; }
         .input-group label { font-size: 13px; font-weight: 700; color: #3a3a3c; }
-        
-        .barcode-wrapper {
-            display: flex;
-            gap: 8px;
-        }
+        .barcode-wrapper { display: flex; gap: 8px; }
 
         .input-field {
             width: 100%;
@@ -411,12 +359,7 @@
         }
 
         .input-field:focus { border-color: #007aff; background: #ffffff; }
-        .input-field[readonly] {
-            background: #e9ecef;
-            color: #495057;
-            cursor: not-allowed;
-            border-color: #ced4da;
-        }
+        .input-field[readonly] { background: #e9ecef; color: #495057; cursor: not-allowed; border-color: #ced4da; }
 
         .dup-warning-box {
             display: none;
@@ -431,143 +374,32 @@
             line-height: 1.5;
         }
 
-        .btn-scan {
-            background: #af52de;
-            color: white;
-            border: none;
-            min-width: 52px;
-            border-radius: 13px;
-            cursor: pointer;
-            font-size: 19px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        #reader, #inv-reader {
-            width: 100%;
-            border-radius: 16px;
-            overflow: hidden;
-            display: none;
-            margin-bottom: 8px;
-        }
-
-        .row-prices {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-
+        .btn-scan { background: #af52de; color: white; border: none; min-width: 52px; border-radius: 13px; cursor: pointer; font-size: 19px; display: flex; align-items: center; justify-content: center; }
+        #reader, #inv-reader { width: 100%; border-radius: 16px; overflow: hidden; display: none; margin-bottom: 8px; }
+        .row-prices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .row-prices.single-column { grid-template-columns: 1fr; }
 
-        .btn-add {
-            background: #34c759;
-            color: white;
-            border: none;
-            padding: 14px;
-            border-radius: 15px;
-            font-size: 15px;
-            font-weight: 800;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            box-shadow: 0 4px 12px rgba(52, 199, 89, 0.25);
-        }
-
-        .summary-row {
-            display: flex;
-            justify-content: space-between;
-            font-size: 14px;
-            color: #3a3a3c;
-        }
-
-        .total-row {
-            font-size: 18px;
-            font-weight: 800;
-            color: #1c1c1e;
-            border-top: 2px dashed #e5e5ea;
-            padding-top: 12px;
-        }
-
-        .actions-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-top: 4px;
-        }
-
-        .btn-action {
-            padding: 13px 10px;
-            border-radius: 14px;
-            border: none;
-            font-weight: bold;
-            font-size: 13px;
-            color: white;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-        }
-
+        .btn-add { background: #34c759; color: white; border: none; padding: 14px; border-radius: 15px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(52, 199, 89, 0.25); }
+        .summary-row { display: flex; justify-content: space-between; font-size: 14px; color: #3a3a3c; }
+        .total-row { font-size: 18px; font-weight: 800; color: #1c1c1e; border-top: 2px dashed #e5e5ea; padding-top: 12px; }
+        .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+        .btn-action { padding: 13px 10px; border-radius: 14px; border: none; font-weight: bold; font-size: 13px; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
         .btn-save-inv { background: #34c759; grid-column: span 2; font-size: 15px; box-shadow: 0 4px 12px rgba(52, 199, 89, 0.25); }
         .btn-print { background: #007aff; }
         .btn-pdf { background: #ff3b30; }
 
-        .cart-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
+        .cart-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .cart-table th, .cart-table td { padding: 10px 6px; text-align: right; border-bottom: 1px solid #f2f2f7; white-space: nowrap; }
+        .cart-table th { background-color: #f8f8f8; color: #8e8e93; font-weight: 700; }
 
-        .cart-table th, .cart-table td {
-            padding: 10px 6px;
-            text-align: right;
-            border-bottom: 1px solid #f2f2f7;
-            white-space: nowrap;
-        }
-
-        .cart-table th {
-            background-color: #f8f8f8;
-            color: #8e8e93;
-            font-weight: 700;
-        }
-
-        .invoice-item {
-            background: #ffffff;
-            border-radius: 16px;
-            padding: 14px;
-            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            cursor: pointer;
-            border-right: 5px solid #007aff;
-            gap: 10px;
-        }
-
+        .invoice-item { background: #ffffff; border-radius: 16px; padding: 14px; box-shadow: 0 3px 12px rgba(0,0,0,0.04); display: flex; justify-content: space-between; align-items: center; cursor: pointer; border-right: 5px solid #007aff; gap: 10px; }
         .invoice-item.pay-cash { border-right-color: #34c759; }
         .invoice-item.pay-credit { border-right-color: #ff9500; }
         .invoice-item.pay-return { border-right-color: #ff3b30; }
-
         .invoice-item:active { background: #f2f2f7; }
+        .invoice-id { font-weight: 800; font-size: 15px; color: #007aff; }
 
-        .invoice-id {
-            font-weight: 800;
-            font-size: 15px;
-            color: #007aff;
-        }
-
-        .badge {
-            padding: 4px 10px;
-            border-radius: 8px;
-            font-size: 11px;
-            font-weight: 700;
-            display: inline-block;
-        }
+        .badge { padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; display: inline-block; }
         .badge-cash { background: #e8f5e9; color: #2e7d32; }
         .badge-credit { background: #fff8e1; color: #f57f17; }
         .badge-return { background: #ffebee; color: #c62828; }
@@ -586,104 +418,26 @@
             gap: 10px;
         }
 
-        .item-info {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
+        .item-info { display: flex; flex-direction: column; gap: 4px; }
         .item-name { font-weight: 800; font-size: 15px; color: #1c1c1e; }
         .item-details { font-size: 12px; color: #8e8e93; }
 
-        .cash-box {
-            background: linear-gradient(135deg, #34c759, #248a3d);
-            color: white;
-            border-radius: 22px;
-            padding: 20px 16px;
-            text-align: center;
-            box-shadow: 0 8px 20px rgba(52, 199, 89, 0.25);
-        }
+        .cash-box { background: linear-gradient(135deg, #34c759, #248a3d); color: white; border-radius: 22px; padding: 20px 16px; text-align: center; box-shadow: 0 8px 20px rgba(52, 199, 89, 0.25); }
 
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.55);
-            backdrop-filter: blur(5px);
-            z-index: 200;
-            align-items: flex-end;
-            justify-content: center;
-            padding: 0;
-        }
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); backdrop-filter: blur(5px); z-index: 200; align-items: flex-end; justify-content: center; padding: 0; }
+        .modal-content { background: #ffffff; border-radius: 24px 24px 0 0; width: 100%; max-width: 540px; max-height: 92vh; overflow-y: auto; padding: 22px 18px 28px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 -10px 35px rgba(0,0,0,0.2); }
 
-        .modal-content {
-            background: #ffffff;
-            border-radius: 24px 24px 0 0;
-            width: 100%;
-            max-width: 540px;
-            max-height: 92vh;
-            overflow-y: auto;
-            padding: 22px 18px 28px;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            box-shadow: 0 -10px 35px rgba(0,0,0,0.2);
-        }
+        .btn-save, .btn-pay { background: #34c759; color: white; border: none; padding: 13px; border-radius: 14px; font-weight: 800; font-size: 14px; cursor: pointer; width: 100%; box-shadow: 0 4px 12px rgba(52, 199, 89, 0.25); }
 
-        .btn-save, .btn-pay {
-            background: #34c759;
-            color: white;
-            border: none;
-            padding: 13px;
-            border-radius: 14px;
-            font-weight: 800;
-            font-size: 14px;
-            cursor: pointer;
-            width: 100%;
-            box-shadow: 0 4px 12px rgba(52, 199, 89, 0.25);
-        }
-
-        .inv-barcode-highlight {
-            background: #f0f9ff;
-            border: 2px solid #007aff;
-            border-radius: 16px;
-            padding: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .printable-target {
-            display: none;
-        }
+        .inv-barcode-highlight { background: #f0f9ff; border: 2px solid #007aff; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 
         @media print {
-            body {
-                background: white !important;
-                color: black !important;
-                margin: 0 !important;
-                padding: 0 !important;
-            }
+            body { background: white !important; color: black !important; margin: 0 !important; padding: 0 !important; }
             body * { visibility: hidden; }
             .app-container { box-shadow: none !important; width: 100% !important; max-width: 100% !important; }
-            .printing-active, .printing-active * {
-                visibility: visible !important;
-            }
-            .printing-active {
-                display: block !important;
-                position: fixed !important;
-                left: 0 !important;
-                top: 0 !important;
-                width: 100% !important;
-                background: white !important;
-                color: black !important;
-                z-index: 99999 !important;
-            }
-            .receipt-print-mode {
-                width: 80mm !important;
-                padding: 5px !important;
-                font-family: monospace, sans-serif !important;
-            }
+            .printing-active, .printing-active * { visibility: visible !important; }
+            .printing-active { display: block !important; position: fixed !important; left: 0 !important; top: 0 !important; width: 100% !important; background: white !important; color: black !important; z-index: 99999 !important; }
+            .receipt-print-mode { width: 80mm !important; padding: 5px !important; font-family: monospace, sans-serif !important; }
             .no-print { display: none !important; }
         }
     </style>
@@ -1308,6 +1062,9 @@
 
             <div class="settings-card" style="border:1px solid #0088cc; background:linear-gradient(135deg, #f0f9ff, #ffffff);">
                 <h3 style="font-size: 16px; color: #0077b6;"><i class="fa-brands fa-telegram" style="color:#0088cc;"></i> إعدادات بوت تيليجرام (تقارير نهاية اليوم)</h3>
+                <div style="background:#fef3c7; border:1px solid #fcd34d; color:#92400e; border-radius:10px; padding:8px 10px; font-size:11px; font-weight:700; line-height:1.5;">
+                    تنبيه أمني: يتم حفظ توكن البوت محلياً في المتصفح (localStorage)؛ يُنصح باستخدام بوت مخصص للتقارير أو تشغيله على جهاز موثوق.
+                </div>
                 <div class="input-group">
                     <label>توكن البوت (Bot Token)</label>
                     <input type="text" id="tg-bot-token" class="input-field" placeholder="123456789:ABCdefGHIjklMNOpqrSTUvwxYZ">
@@ -1476,6 +1233,53 @@
         let activitiesLog = [];
         let cashReconciliations = [];
 
+        function syncSettingsUI() {
+            const headerName = document.getElementById('header-store-name');
+            if (headerName) headerName.innerText = storeData.name || 'كاشير بلس';
+
+            const setName = document.getElementById('set-store-name');
+            if (setName) setName.value = storeData.name || '';
+
+            const setRate = document.getElementById('set-exchange-rate');
+            if (setRate) setRate.value = storeData.usdRate || 1500;
+
+            const setAddr = document.getElementById('set-store-address');
+            if (setAddr) setAddr.value = storeData.address || '';
+
+            const setPhone = document.getElementById('set-store-phone');
+            if (setPhone) setPhone.value = storeData.phone || '';
+
+            const setNotes = document.getElementById('set-store-notes');
+            if (setNotes) setNotes.value = storeData.notes || '';
+
+            const fbUrlInput = document.getElementById('fb-db-url');
+            if (fbUrlInput && firebaseConfigUrl) fbUrlInput.value = firebaseConfigUrl;
+
+            const waPhone = document.getElementById('wa-report-phone');
+            if (waPhone) waPhone.value = whatsappConfig.phone || '';
+
+            const waAuto = document.getElementById('wa-auto-eod');
+            if (waAuto) waAuto.checked = Boolean(whatsappConfig.autoEod);
+
+            const waStatus = document.getElementById('whatsapp-last-status');
+            if (waStatus && whatsappConfig.lastSent) waStatus.innerText = `آخر رفع واتساب أونلاين: ${whatsappConfig.lastSent}`;
+
+            const tgToken = document.getElementById('tg-bot-token');
+            if (tgToken) tgToken.value = telegramConfig.botToken || '';
+
+            const tgChat = document.getElementById('tg-chat-id');
+            if (tgChat) tgChat.value = telegramConfig.chatId || '';
+
+            const tgAuto = document.getElementById('tg-auto-eod');
+            if (tgAuto) tgAuto.checked = Boolean(telegramConfig.autoEod);
+
+            const tgStatus = document.getElementById('telegram-last-status');
+            if (tgStatus && telegramConfig.lastSent) tgStatus.innerText = `آخر إرسال ناجح: ${telegramConfig.lastSent}`;
+
+            renderLogoPreview();
+            renderStaffList();
+        }
+
         function normalizeArabicText(val) {
             const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
             const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
@@ -1500,10 +1304,6 @@
 
         function normalizeBarcode(code) {
             return normalizeArabicText(code).replace(/[\s\-_]/g, '');
-        }
-
-        function normalizeKey(val) {
-            return normalizeArabicText(val);
         }
 
         function findDuplicateInventoryItem(name, barcode, excludeId = null) {
@@ -1932,7 +1732,6 @@
             if (localStorage.getItem('pos_whatsapp')) whatsappConfig = JSON.parse(localStorage.getItem('pos_whatsapp'));
             if (localStorage.getItem('pos_fb_url')) {
                 firebaseConfigUrl = localStorage.getItem('pos_fb_url');
-                document.getElementById('fb-db-url').value = firebaseConfigUrl;
                 initFirebase();
             }
             rebuildInventoryIndexes();
@@ -2049,24 +1848,7 @@
 
         window.onload = function() {
             loadDataFromStorage();
-            document.getElementById('header-store-name').innerText = storeData.name;
-            document.getElementById('set-store-name').value = storeData.name;
-            if(document.getElementById('set-exchange-rate')) document.getElementById('set-exchange-rate').value = storeData.usdRate || 1500;
-            document.getElementById('set-store-address').value = storeData.address;
-            document.getElementById('set-store-phone').value = storeData.phone;
-            document.getElementById('set-store-notes').value = storeData.notes;
-            if (document.getElementById('wa-report-phone')) document.getElementById('wa-report-phone').value = whatsappConfig.phone || '';
-            if (document.getElementById('wa-auto-eod')) document.getElementById('wa-auto-eod').checked = Boolean(whatsappConfig.autoEod);
-            if (whatsappConfig.lastSent && document.getElementById('whatsapp-last-status')) {
-                document.getElementById('whatsapp-last-status').innerText = `آخر رفع واتساب أونلاين: ${whatsappConfig.lastSent}`;
-            }
-            if (document.getElementById('tg-bot-token')) document.getElementById('tg-bot-token').value = telegramConfig.botToken || '';
-            if (document.getElementById('tg-chat-id')) document.getElementById('tg-chat-id').value = telegramConfig.chatId || '';
-            if (document.getElementById('tg-auto-eod')) document.getElementById('tg-auto-eod').checked = Boolean(telegramConfig.autoEod);
-            if (telegramConfig.lastSent && document.getElementById('telegram-last-status')) {
-                document.getElementById('telegram-last-status').innerText = `آخر إرسال ناجح: ${telegramConfig.lastSent}`;
-            }
-            renderLogoPreview();
+            syncSettingsUI();
             checkAuthStatus();
         };
 
@@ -2145,6 +1927,7 @@
                 if (cloud.storeData) storeData = cloud.storeData;
 
                 saveDataToStorage({ syncCloud: false });
+                syncSettingsUI();
                 updateCashDisplay();
                 alert('تم سحب البيانات السحابية وتحديث النظام بنجاح!');
             }).catch(err => {
@@ -2202,9 +1985,10 @@
                     if (importedData.whatsappConfig) whatsappConfig = importedData.whatsappConfig;
 
                     rebuildInventoryIndexes();
-                    saveDataToStorage();
-                    alert('تم استرجاع كافة البيانات بنجاح!');
-                    location.reload();
+                    saveDataToStorage({ syncCloud: false });
+                    syncSettingsUI();
+                    updateCashDisplay();
+                    alert('تم استرجاع كافة البيانات وتحديث الواجهة بنجاح!');
                 } catch(err) {
                     alert('خطأ في تنسيق ملف الـ JSON المرفق!');
                 }
@@ -3264,7 +3048,7 @@
             document.getElementById('settings-screen').style.display = 'flex';
             document.getElementById('back-btn').style.display = 'flex';
             document.getElementById('page-title').querySelector('span').innerText = 'الإعدادات والنظام';
-            renderStaffList();
+            syncSettingsUI();
         }
 
         function showMainScreen() {
@@ -3293,6 +3077,7 @@
 
         function renderStaffList() {
             const list = document.getElementById('staff-list');
+            if (!list) return;
             list.innerHTML = '';
             staffMembers.forEach(s => {
                 const roleLabel = s.accessType === 'warehouse' ? 'أمين مخزن (مبيعات ومشتريات فقط - السعر مقفل)' : 'كاشير مبيعات';
@@ -3536,6 +3321,7 @@
                 customerName,
                 status: statusText,
                 amount: total,
+                paidAmount: currentPayType === 'cash' ? total : 0,
                 discount,
                 tax: taxAmount,
                 date: todayFormatted,
@@ -3857,9 +3643,13 @@
                 else if (inv.type === 'sales') invItem.qty += (inv.payType === 'return' ? direction * qty : -direction * qty);
             });
 
-            if (inv.payType === 'cash') {
-                cashBalance += (inv.type === 'sales' ? direction * inv.amount : -direction * inv.amount);
-            } else if (inv.payType === 'credit') {
+            const settledCash = typeof inv.paidAmount === 'number' ? inv.paidAmount : (inv.payType === 'cash' ? inv.amount : 0);
+            if (settledCash > 0) {
+                cashBalance += (inv.type === 'sales' ? direction * settledCash : -direction * settledCash);
+            }
+
+            const remainingDebt = Math.max(0, (inv.amount || 0) - settledCash);
+            if (remainingDebt > 0) {
                 const partyName = normalizeArabicText(inv.customerName);
                 if (inv.type === 'sales') {
                     let cust = customersDebt.find(c => normalizeArabicText(c.name) === partyName);
@@ -3867,14 +3657,14 @@
                         cust = { id: Date.now(), name: inv.customerName || 'زبون عام', phone: 'غير محدد', debt: 0, payments: [] };
                         customersDebt.push(cust);
                     }
-                    if (cust) cust.debt = Math.max(0, cust.debt + direction * inv.amount);
+                    if (cust) cust.debt = Math.max(0, cust.debt + direction * remainingDebt);
                 } else {
                     let supp = suppliersDebt.find(s => normalizeArabicText(s.name) === partyName);
                     if (!supp && direction === 1) {
                         supp = { id: Date.now(), name: inv.customerName || 'مورد عام', phone: 'غير محدد', debt: 0, payments: [] };
                         suppliersDebt.push(supp);
                     }
-                    if (supp) supp.debt = Math.max(0, supp.debt + direction * inv.amount);
+                    if (supp) supp.debt = Math.max(0, supp.debt + direction * remainingDebt);
                 }
             }
         }
@@ -3973,6 +3763,7 @@
             inv.status = newPayType === 'cash' ? 'كاش' : (newPayType === 'credit' ? 'آجل' : 'مسترجع');
             inv.discount = newDiscount;
             inv.amount = taxable + (inv.tax || 0);
+            inv.paidAmount = newPayType === 'cash' ? inv.amount : 0;
 
             applyInvoiceEffectToSystem(inv, 1);
             rebuildInventoryIndexes();
@@ -3987,23 +3778,25 @@
         function payInvoice(invId) {
             let inv = invoicesList.find(i => i.id === invId);
             if (!inv) return;
+            const prevPaid = typeof inv.paidAmount === 'number' ? inv.paidAmount : 0;
+            const remaining = Math.max(0, (inv.amount || 0) - prevPaid);
             const partyName = normalizeArabicText(inv.customerName);
             if (inv.type === 'sales') {
                 const cust = customersDebt.find(c => normalizeArabicText(c.name) === partyName);
                 if (cust) {
                     if (!cust.payments) cust.payments = [];
-                    cust.payments.unshift({ amount: Math.min(cust.debt, inv.amount), date: getFormattedTodayDate() });
-                    cust.debt = Math.max(0, cust.debt - inv.amount);
+                    cust.payments.unshift({ amount: Math.min(cust.debt, remaining), date: getFormattedTodayDate() });
+                    cust.debt = Math.max(0, cust.debt - remaining);
                 }
-                inv.status = 'كاش (تم التسديد)'; inv.payType = 'cash'; cashBalance += inv.amount;
+                inv.status = 'كاش (تم التسديد)'; inv.payType = 'cash'; inv.paidAmount = inv.amount; cashBalance += remaining;
             } else {
                 const supp = suppliersDebt.find(s => normalizeArabicText(s.name) === partyName);
                 if (supp) {
                     if (!supp.payments) supp.payments = [];
-                    supp.payments.unshift({ amount: Math.min(supp.debt, inv.amount), date: getFormattedTodayDate() });
-                    supp.debt = Math.max(0, supp.debt - inv.amount);
+                    supp.payments.unshift({ amount: Math.min(supp.debt, remaining), date: getFormattedTodayDate() });
+                    supp.debt = Math.max(0, supp.debt - remaining);
                 }
-                inv.status = 'كاش (تم التسديد)'; inv.payType = 'cash'; cashBalance -= inv.amount;
+                inv.status = 'كاش (تم التسديد)'; inv.payType = 'cash'; inv.paidAmount = inv.amount; cashBalance -= remaining;
             }
             saveDataToStorage(); updateCashDisplay();
             alert('تم تسديد الفاتورة وتحديث الصندوق وسجل الديون بنجاح!');
@@ -4347,253 +4140,186 @@
                 let monthSales = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(currentYearMonth)).reduce((s, i) => s + i.amount, 0);
                 let monthPurchases = invoicesList.filter(i => i.type === 'purchases' && i.date.startsWith(currentYearMonth)).reduce((s, i) => s + i.amount, 0);
                 let monthExp = expensesList.filter(e => e.date.startsWith(currentYearMonth)).reduce((s, e) => s + e.amount, 0);
+                let net = monthSales - monthPurchases - monthExp;
+                list.innerHTML = `<div class="report-stat-card" style="flex-direction:column; align-items:flex-start;"><div style="font-size:15px; font-weight:bold; color:#007aff;">صافي حركة الشهر الحالي (${currentYearMonth})</div><div style="font-size:13px; margin-top:6px;">مبيعات: ${monthSales.toLocaleString()} | مشتريات: ${monthPurchases.toLocaleString()} | مصاريف: ${monthExp.toLocaleString()}</div><div style="font-size:17px; font-weight:bold; color:${net>=0?'#34c759':'#ff3b30'}; margin-top:8px;">صافي الربح/الخسارة: ${net.toLocaleString()} د.ع</div></div>`;
                 addBtn.style.display = 'none';
-                list.innerHTML = `
-                    <div class="report-stat-card" style="background:#eefdf1; border-color:#34c759;">
-                        <div class="item-info"><span class="item-name" style="color:#248a3d;"><i class="fa-solid fa-calculator"></i> تسوية الحسابات الشهرية مطروح منها المصاريف</span></div>
-                        <span style="font-weight:bold; color:#34c759; font-size:18px;">${(monthSales - monthPurchases - monthExp).toLocaleString()} د.ع</span>
-                    </div>
-                    <div class="report-stat-card"><div class="item-info"><span class="item-name">إجمالي المصاريف المسجلة</span></div><span style="font-weight:bold; color:#ff3b30;">${totalExp.toLocaleString()} د.ع</span></div>
-                `;
             } else if (tab === 'daily') {
-                let dSales = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(todayStr)).reduce((s, i) => s + i.amount, 0);
-                let dPur = invoicesList.filter(i => i.type === 'purchases' && i.date.startsWith(todayStr)).reduce((s, i) => s + i.amount, 0);
-                let dExp = expensesList.filter(e => e.date === todayStr).reduce((s, e) => s + e.amount, 0);
+                let daySales = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(todayStr)).reduce((s, i) => s + i.amount, 0);
+                let dayPurchases = invoicesList.filter(i => i.type === 'purchases' && i.date.startsWith(todayStr)).reduce((s, i) => s + i.amount, 0);
+                let dayExp = expensesList.filter(e => e.date === todayStr).reduce((s, e) => s + e.amount, 0);
+                list.innerHTML = `<div class="report-stat-card" style="flex-direction:column; align-items:flex-start;"><div style="font-size:15px; font-weight:bold; color:#34c759;">حسابات اليوم (${todayStr})</div><div style="font-size:13px; margin-top:6px;">مبيعات اليوم: ${daySales.toLocaleString()} د.ع</div><div style="font-size:13px;">مشتريات اليوم: ${dayPurchases.toLocaleString()} د.ع</div><div style="font-size:13px;">مصاريف اليوم: ${dayExp.toLocaleString()} د.ع</div></div>`;
                 addBtn.style.display = 'none';
-                list.innerHTML = `<div class="report-stat-card"><div class="item-info"><span class="item-name">مبيعات اليوم</span></div><span style="font-weight:bold; color:#007aff;">${dSales.toLocaleString()} د.ع</span></div><div class="report-stat-card"><div class="item-info"><span class="item-name">مشتريات اليوم</span></div><span style="font-weight:bold; color:#34c759;">${dPur.toLocaleString()} د.ع</span></div><div class="report-stat-card"><div class="item-info"><span class="item-name">مصاريف اليوم</span></div><span style="font-weight:bold; color:#ff9500;">${dExp.toLocaleString()} د.ع</span></div>`;
             } else if (tab === 'monthly') {
-                let mSales = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(currentYearMonth)).reduce((s, i) => s + i.amount, 0);
-                let mPur = invoicesList.filter(i => i.type === 'purchases' && i.date.startsWith(currentYearMonth)).reduce((s, i) => s + i.amount, 0);
-                let mExp = expensesList.filter(e => e.date.startsWith(currentYearMonth)).reduce((s, e) => s + e.amount, 0);
+                let monthSales = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(currentYearMonth)).reduce((s, i) => s + i.amount, 0);
+                let monthPurchases = invoicesList.filter(i => i.type === 'purchases' && i.date.startsWith(currentYearMonth)).reduce((s, i) => s + i.amount, 0);
+                let monthExp = expensesList.filter(e => e.date.startsWith(currentYearMonth)).reduce((s, e) => s + e.amount, 0);
+                list.innerHTML = `<div class="report-stat-card" style="flex-direction:column; align-items:flex-start;"><div style="font-size:15px; font-weight:bold; color:#ff9500;">حسابات الشهر (${currentYearMonth})</div><div style="font-size:13px; margin-top:6px;">مبيعات الشهر: ${monthSales.toLocaleString()} د.ع</div><div style="font-size:13px;">مشتريات الشهر: ${monthPurchases.toLocaleString()} د.ع</div><div style="font-size:13px;">مصاريف الشهر: ${monthExp.toLocaleString()} د.ع</div></div>`;
                 addBtn.style.display = 'none';
-                list.innerHTML = `<div class="report-stat-card"><div class="item-info"><span class="item-name">مبيعات الشهر</span></div><span style="font-weight:bold; color:#007aff;">${mSales.toLocaleString()} د.ع</span></div><div class="report-stat-card"><div class="item-info"><span class="item-name">مشتريات الشهر</span></div><span style="font-weight:bold; color:#34c759;">${mPur.toLocaleString()} د.ع</span></div><div class="report-stat-card"><div class="item-info"><span class="item-name">مصاريف الشهر</span></div><span style="font-weight:bold; color:#ff9500;">${mExp.toLocaleString()} د.ع</span></div>`;
             } else if (tab === 'yearly') {
-                let ySales = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(String(currentYear))).reduce((s, i) => s + i.amount, 0);
-                let yPur = invoicesList.filter(i => i.type === 'purchases' && i.date.startsWith(String(currentYear))).reduce((s, i) => s + i.amount, 0);
-                let yExp = expensesList.filter(e => e.date.startsWith(String(currentYear))).reduce((s, e) => s + e.amount, 0);
+                let yearSales = invoicesList.filter(i => i.type === 'sales' && i.date.startsWith(String(currentYear))).reduce((s, i) => s + i.amount, 0);
+                let yearPurchases = invoicesList.filter(i => i.type === 'purchases' && i.date.startsWith(String(currentYear))).reduce((s, i) => s + i.amount, 0);
+                list.innerHTML = `<div class="report-stat-card" style="flex-direction:column; align-items:flex-start;"><div style="font-size:15px; font-weight:bold; color:#af52de;">حسابات السنة (${currentYear})</div><div style="font-size:13px; margin-top:6px;">مبيعات السنة: ${yearSales.toLocaleString()} د.ع</div><div style="font-size:13px;">مشتريات السنة: ${yearPurchases.toLocaleString()} د.ع</div><div style="font-size:13px;">إجمالي المصاريف: ${totalExp.toLocaleString()} د.ع</div></div>`;
                 addBtn.style.display = 'none';
-                list.innerHTML = `<div class="report-stat-card"><div class="item-info"><span class="item-name">مبيعات السنة</span></div><span style="font-weight:bold; color:#007aff;">${ySales.toLocaleString()} د.ع</span></div><div class="report-stat-card"><div class="item-info"><span class="item-name">مشتريات السنة</span></div><span style="font-weight:bold; color:#34c759;">${yPur.toLocaleString()} د.ع</span></div><div class="report-stat-card"><div class="item-info"><span class="item-name">مصاريف السنة</span></div><span style="font-weight:bold; color:#ff9500;">${yExp.toLocaleString()} د.ع</span></div>`;
             } else if (tab === 'expenses') {
-                addBtn.style.display = 'flex'; addBtn.innerHTML = '<i class="fa-solid fa-plus"></i> تسجيل مصروف جديد';
-                if (expensesList.length === 0) list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد مصاريف مسجلة</div>';
-                else expensesList.forEach(exp => { list.innerHTML += `<div class="account-item"><div class="item-info"><span class="item-name">${exp.title}</span><span class="item-details">${exp.date}</span></div><div style="font-weight:bold; color:#ff3b30;">-${exp.amount.toLocaleString()} د.ع</div></div>`; });
+                addBtn.style.display = 'flex';
+                addBtn.innerHTML = '<i class="fa-solid fa-plus"></i> تسجيل مصروف جديد';
+                if (expensesList.length === 0) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد مصاريف مسجلة</div>'; return; }
+                expensesList.forEach(e => {
+                    list.innerHTML += `<div class="account-item"><div class="item-info"><span class="item-name">${e.title}</span><span class="item-details">${e.date}</span></div><div style="font-weight:bold; color:#ff3b30;">-${e.amount.toLocaleString()} د.ع</div></div>`;
+                });
             } else if (tab === 'customers') {
-                addBtn.style.display = 'flex'; addBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i> إضافة دين زبون جديد';
-                renderDebtList(customersDebt, 'customer');
+                addBtn.style.display = 'flex';
+                addBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i> إضافة دين زبون جديد';
+                if (customersDebt.length === 0) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد ديون مسجلة على الزبائن</div>'; return; }
+                customersDebt.forEach(c => {
+                    list.innerHTML += `<div class="account-item"><div class="item-info"><span class="item-name">${c.name}</span><span class="item-details">هاتف: ${c.phone}</span></div><div style="text-align:left;"><div style="font-weight:bold; color:#ff9500;">${c.debt.toLocaleString()} د.ع</div>${c.debt > 0 ? `<button type="button" onclick="settleDebt('customer', ${c.id})" style="background:#34c759; color:white; border:none; padding:6px 12px; border-radius:9px; font-size:12px; cursor:pointer; margin-top:4px;">تسديد دين</button>` : '<span class="badge badge-cash">مسدد</span>'}</div></div>`;
+                });
             } else if (tab === 'suppliers') {
-                addBtn.style.display = 'flex'; addBtn.innerHTML = '<i class="fa-solid fa-truck"></i> إضافة دين مورد جديد';
-                renderDebtList(suppliersDebt, 'supplier');
+                addBtn.style.display = 'flex';
+                addBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i> إضافة دين مورد جديد';
+                if (suppliersDebt.length === 0) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد ديون للموردين</div>'; return; }
+                suppliersDebt.forEach(s => {
+                    list.innerHTML += `<div class="account-item"><div class="item-info"><span class="item-name">${s.name}</span><span class="item-details">هاتف: ${s.phone}</span></div><div style="text-align:left;"><div style="font-weight:bold; color:#ff3b30;">${s.debt.toLocaleString()} د.ع</div>${s.debt > 0 ? `<button type="button" onclick="settleDebt('supplier', ${s.id})" style="background:#34c759; color:white; border:none; padding:6px 12px; border-radius:9px; font-size:12px; cursor:pointer; margin-top:4px;">تسديد دين</button>` : '<span class="badge badge-cash">مسدد</span>'}</div></div>`;
+                });
             } else if (tab === 'reconcile') {
-                addBtn.style.display = 'flex'; addBtn.innerHTML = '<i class="fa-solid fa-scale-balanced"></i> تسجيل جرد ومطابقة الصندوق';
-                if (cashReconciliations.length === 0) {
-                    list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد سجلات مطابقة صندوق بعد.</div>';
-                } else {
-                    cashReconciliations.forEach(rec => {
-                        const diffColor = rec.diff === 0 ? '#16a34a' : '#dc2626';
-                        list.innerHTML += `
-                            <div class="account-item">
-                                <div class="item-info">
-                                    <span class="item-name">مطابقة ${rec.date} (${rec.user})</span>
-                                    <span class="item-details">النظام: ${rec.systemCash.toLocaleString()} | الفعلي: ${rec.actualCash.toLocaleString()}</span>
-                                </div>
-                                <div style="font-weight:bold; color:${diffColor};">الفرق: ${rec.diff >= 0 ? '+' : ''}${rec.diff.toLocaleString()} د.ع</div>
-                            </div>
-                        `;
-                    });
-                }
+                addBtn.style.display = 'flex';
+                addBtn.innerHTML = '<i class="fa-solid fa-scale-balanced"></i> إجراء مطابقة صندوق جديدة';
+                if (cashReconciliations.length === 0) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد سجلات مطابقة صندوق سابقة</div>'; return; }
+                cashReconciliations.forEach(rec => {
+                    list.innerHTML += `<div class="account-item" style="flex-direction:column; align-items:flex-start;"><div style="display:flex; justify-content:space-between; width:100%;"><b>${rec.date}</b><span style="color:${rec.diff===0?'#34c759':'#ff3b30'}; font-weight:bold;">الفرق: ${rec.diff.toLocaleString()} د.ع</span></div><div class="item-details">المسجل: ${rec.systemCash.toLocaleString()} | الفعلي: ${rec.actualCash.toLocaleString()}</div></div>`;
+                });
             }
-        }
-
-        function renderDebtList(debtArr, kind) {
-            const list = document.getElementById('accounts-list');
-            if (debtArr.length === 0) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد ديون مسجلة</div>'; return; }
-            debtArr.forEach(item => {
-                list.innerHTML += `
-                    <div class="account-item">
-                        <div class="item-info"><span class="item-name">${item.name}</span><span class="item-details">هاتف: ${item.phone || 'غير محدد'}</span></div>
-                        <div style="text-align:left; display:flex; flex-direction:column; gap:5px; align-items:flex-end;">
-                            <span style="font-weight:bold; color:${item.debt > 0 ? '#ff3b30' : '#34c759'}; font-size:15px;">${item.debt.toLocaleString()} د.ع</span>
-                            <div style="display:flex; gap:5px;">
-                                <button type="button" onclick="openPayDebtModal('${kind}', ${item.id})" style="background:#34c759; color:#fff; border:none; padding:6px 10px; border-radius:9px; font-size:11px; font-weight:bold; cursor:pointer;">تسديد</button>
-                                <button type="button" onclick="openDebtHistoryModal('${kind}', ${item.id})" style="background:#007aff; color:#fff; border:none; padding:6px 10px; border-radius:9px; font-size:11px; font-weight:bold; cursor:pointer;">السجل</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-        }
-
-        function openPayDebtModal(kind, id) {
-            const arr = kind === 'customer' ? customersDebt : suppliersDebt;
-            const party = arr.find(p => p.id === id);
-            if (!party) return;
-            document.getElementById('modal-body').innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="font-size:16px;">تسديد دفعة: ${party.name}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                <div style="font-size:13px; color:#555;">الدين الحالي: <b style="color:#ff3b30;">${party.debt.toLocaleString()} د.ع</b></div>
-                <div class="input-group"><label>مبلغ التسديد (د.ع)</label><input type="number" id="debt-pay-amount" class="input-field" value="${party.debt}" min="1" max="${party.debt}"></div>
-                <button type="button" class="btn-save" onclick="confirmPayDebt('${kind}', ${id})"><i class="fa-solid fa-check-circle"></i> تأكيد التسديد</button>
-            `;
-            document.getElementById('app-modal').style.display = 'flex';
-        }
-
-        function confirmPayDebt(kind, id) {
-            const arr = kind === 'customer' ? customersDebt : suppliersDebt;
-            const party = arr.find(p => p.id === id);
-            const amount = parseFloat(document.getElementById('debt-pay-amount')?.value) || 0;
-            if (!party || amount <= 0) { alert('يرجى إدخال مبلغ صحيح.'); return; }
-            const paid = Math.min(party.debt, amount);
-            party.debt -= paid;
-            if (!party.payments) party.payments = [];
-            party.payments.unshift({ amount: paid, date: getFormattedTodayDate() });
-            if (kind === 'customer') cashBalance += paid;
-            else cashBalance -= paid;
-            logActivity('تسديد دين', `تسديد ${paid.toLocaleString()} د.ع من حساب (${party.name})`, paid);
-            saveDataToStorage();
-            updateCashDisplay();
-            renderAccountsTab(kind === 'customer' ? 'customers' : 'suppliers');
-            closeModal();
-        }
-
-        function openDebtHistoryModal(kind, id) {
-            const arr = kind === 'customer' ? customersDebt : suppliersDebt;
-            const party = arr.find(p => p.id === id);
-            if (!party) return;
-            const payments = party.payments || [];
-            const html = payments.length === 0
-                ? '<div style="text-align:center; color:#8e8e93; padding:15px;">لا توجد دفعات مسجلة بعد.</div>'
-                : payments.map(p => `<div class="account-item"><span class="item-name">${p.amount.toLocaleString()} د.ع</span><span class="item-details">${p.date}</span></div>`).join('');
-            document.getElementById('modal-body').innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="font-size:16px;">سجل تسديدات: ${party.name}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                <div style="display:flex; flex-direction:column; gap:8px; max-height:280px; overflow-y:auto;">${html}</div>
-                <button type="button" class="btn-save" style="background:#8e8e93;" onclick="closeModal()">إغلاق</button>
-            `;
-            document.getElementById('app-modal').style.display = 'flex';
         }
 
         function openAddAccountItemModal() {
-            if (currentAccTab === 'reconcile') {
-                document.getElementById('modal-body').innerHTML = `
-                    <div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="font-size:16px;">جرد ومطابقة الصندوق</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                    <div style="font-size:13px; color:#555;">رصيد الصندوق بالنظام: <b>${cashBalance.toLocaleString()} د.ع</b></div>
-                    <div class="input-group"><label>النقد الفعلي في الصندوق (د.ع)</label><input type="number" id="actual-cash-input" class="input-field" value="${cashBalance}"></div>
-                    <button type="button" class="btn-save" onclick="saveCashReconciliation()"><i class="fa-solid fa-check"></i> حفظ المطابقة</button>
-                `;
-                document.getElementById('app-modal').style.display = 'flex';
-                return;
-            }
-            const isExpense = currentAccTab === 'expenses';
-            document.getElementById('modal-body').innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="font-size:16px;">${isExpense ? 'إضافة مصروف جديد' : 'إضافة حساب / دين جديد'}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                <div class="input-group"><label>${isExpense ? 'عنوان المصروف' : 'الاسم'}</label><input type="text" id="acc-name-in" class="input-field" placeholder="${isExpense ? 'إيجار المحل / كهرباء' : 'اسم الزبون أو المورد'}"></div>
-                ${!isExpense ? `<div class="input-group"><label>رقم الهاتف</label><input type="text" id="acc-phone-in" class="input-field" placeholder="07800000000"></div>` : ''}
-                <div class="input-group"><label>المبلغ (د.ع)</label><input type="number" id="acc-amount-in" class="input-field" placeholder="0"></div>
-                <button type="button" class="btn-save" onclick="saveNewAccountItem()"><i class="fa-solid fa-floppy-disk"></i> حفظ</button>
-            `;
-            document.getElementById('app-modal').style.display = 'flex';
-        }
-
-        function saveNewAccountItem() {
-            const name = (document.getElementById('acc-name-in')?.value || '').trim();
-            const amount = parseFloat(document.getElementById('acc-amount-in')?.value) || 0;
-            if (!name || amount <= 0) { alert('يرجى إدخال الاسم والمبلغ بشكل صحيح.'); return; }
             if (currentAccTab === 'expenses') {
-                expensesList.unshift({ id: Date.now(), title: name, amount, date: getLocalDateString() });
-                cashBalance -= amount;
-                logActivity('مصروف جديد', `تسجيل مصروف (${name})`, amount);
-            } else if (currentAccTab === 'suppliers') {
-                const phone = (document.getElementById('acc-phone-in')?.value || '').trim() || 'غير محدد';
-                suppliersDebt.unshift({ id: Date.now(), name, phone, debt: amount, payments: [] });
-                logActivity('دين مورد', `إضافة دين للمورد (${name})`, amount);
-            } else {
-                const phone = (document.getElementById('acc-phone-in')?.value || '').trim() || 'غير محدد';
-                customersDebt.unshift({ id: Date.now(), name, phone, debt: amount, payments: [] });
-                logActivity('دين زبون', `إضافة دين للزبون (${name})`, amount);
+                document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3>تسجيل مصروف جديد</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><div class="input-group"><label>بيان المصروف</label><input type="text" id="exp-title" class="input-field" placeholder="إيجار، كهرباء، صيانة"></div><div class="input-group"><label>المبلغ (د.ع)</label><input type="number" id="exp-amount" class="input-field" placeholder="50000"></div><button type="button" class="btn-save" onclick="saveNewExpense()">حفظ المصروف وخصمه من الصندوق</button>`;
+                document.getElementById('app-modal').style.display = 'flex';
+            } else if (currentAccTab === 'customers' || currentAccTab === 'suppliers') {
+                let isCust = currentAccTab === 'customers';
+                document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3>إضافة ${isCust ? 'زبون' : 'مورد'}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><div class="input-group"><label>الاسم</label><input type="text" id="debt-name" class="input-field"></div><div class="input-group"><label>رقم الهاتف</label><input type="text" id="debt-phone" class="input-field" value="078"></div><div class="input-group"><label>مبلغ الدين الابتدائي (د.ع)</label><input type="number" id="debt-amount" class="input-field" placeholder="0"></div><button type="button" class="btn-save" onclick="saveNewDebt('${isCust ? 'customer' : 'supplier'}')">حفظ الحساب</button>`;
+                document.getElementById('app-modal').style.display = 'flex';
+            } else if (currentAccTab === 'reconcile') {
+                document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3>مطابقة الصندوق النقدي</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><div style="background:#f2f2f7; padding:12px; border-radius:12px; font-size:13px;">الرصيد المسجل في النظام حالياً: <b>${cashBalance.toLocaleString()} د.ع</b></div><div class="input-group"><label>الرصيد النقدي الفعلي الموجود بالصندوق (د.ع)</label><input type="number" id="actual-cash-input" class="input-field" placeholder="أدخل المبلغ الفعلي"></div><button type="button" class="btn-save" onclick="saveCashReconciliation()">حفظ المطابقة</button>`;
+                document.getElementById('app-modal').style.display = 'flex';
             }
-            saveDataToStorage();
-            updateCashDisplay();
-            renderAccountsTab(currentAccTab);
-            closeModal();
         }
 
         function saveCashReconciliation() {
-            const actualCash = parseFloat(document.getElementById('actual-cash-input')?.value);
-            if (isNaN(actualCash)) { alert('يرجى إدخال مبلغ صحيح.'); return; }
+            const actualCash = parseFloat(document.getElementById('actual-cash-input').value) || 0;
             const diff = actualCash - cashBalance;
-            cashReconciliations.unshift({
-                id: Date.now(),
-                date: getFormattedTodayDate(),
-                user: loggedUserName,
-                systemCash: cashBalance,
-                actualCash,
-                diff
-            });
-            logActivity('مطابقة الصندوق', `الفرق: ${diff.toLocaleString()} د.ع`, actualCash);
+            cashReconciliations.unshift({ id: Date.now(), date: getFormattedTodayDate(), systemCash: cashBalance, actualCash, diff });
             saveDataToStorage();
+            logActivity('مطابقة صندوق', `المسجل: ${cashBalance.toLocaleString()} | الفعلي: ${actualCash.toLocaleString()} | الفرق: ${diff.toLocaleString()}`, diff);
             renderAccountsTab('reconcile');
             closeModal();
+            alert(`تمت مطابقة الصندوق. الفارق: ${diff.toLocaleString()} د.ع`);
         }
 
-        function openCashActionModal(mode) {
-            const isDeposit = mode === 'deposit';
-            document.getElementById('modal-body').innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="font-size:16px;">${isDeposit ? 'إيداع سيولة في الصندوق' : 'سحب كاش من الصندوق'}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; color:#8e8e93; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;">
-                <div class="input-group"><label>المبلغ (د.ع)</label><input type="number" id="cash-action-amount" class="input-field" placeholder="0"></div>
-                <button type="button" class="btn-save" onclick="confirmCashAction('${mode}')"><i class="fa-solid fa-check"></i> تأكيد</button>
-            `;
+        function saveNewExpense() {
+            const title = document.getElementById('exp-title').value.trim();
+            const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
+            if (title && amount > 0) {
+                expensesList.unshift({ id: Date.now(), title, amount, date: getLocalDateString() });
+                cashBalance -= amount;
+                updateCashDisplay(); saveDataToStorage(); logActivity('تسجيل مصروف', `تم دفع مصروف (${title})`, amount);
+                renderAccountsTab('expenses'); closeModal();
+            } else alert('يرجى إدخال البيان والمبلغ بشكل صحيح');
+        }
+
+        function saveNewDebt(type) {
+            const name = document.getElementById('debt-name').value.trim();
+            const phone = document.getElementById('debt-phone').value.trim();
+            const amount = parseFloat(document.getElementById('debt-amount').value) || 0;
+            if (name) {
+                if (type === 'customer') customersDebt.unshift({ id: Date.now(), name, phone, debt: amount, payments: [] });
+                else suppliersDebt.unshift({ id: Date.now(), name, phone, debt: amount, payments: [] });
+                saveDataToStorage(); logActivity('إضافة حساب دين', `تم إضافة الحساب (${name})`, amount);
+                renderAccountsTab(type === 'customer' ? 'customers' : 'suppliers'); closeModal();
+            } else alert('يرجى إدخال الاسم');
+        }
+
+        function settleDebt(type, id) {
+            if (type === 'customer') {
+                const c = customersDebt.find(x => x.id === id);
+                if (c) {
+                    const amountStr = prompt(`الرصيد المستحق على (${c.name}): ${c.debt.toLocaleString()} د.ع\nأدخل مبلغ التسديد:`, c.debt);
+                    if (amountStr === null) return;
+                    const payAmount = parseFloat(amountStr) || 0;
+                    if (payAmount <= 0) { alert('يرجى إدخال مبلغ صحيح أكبر من صفر'); return; }
+                    const applied = Math.min(c.debt, payAmount);
+                    cashBalance += applied; c.debt -= applied;
+                    if (!c.payments) c.payments = [];
+                    c.payments.unshift({ amount: applied, date: getFormattedTodayDate() });
+                    logActivity('تسديد دين زبون', `تسديد مبلغ ${applied.toLocaleString()} د.ع من (${c.name})`, applied);
+                }
+            } else {
+                const s = suppliersDebt.find(x => x.id === id);
+                if (s) {
+                    const amountStr = prompt(`الرصيد المستحق للمورد (${s.name}): ${s.debt.toLocaleString()} د.ع\nأدخل مبلغ التسديد:`, s.debt);
+                    if (amountStr === null) return;
+                    const payAmount = parseFloat(amountStr) || 0;
+                    if (payAmount <= 0) { alert('يرجى إدخال مبلغ صحيح أكبر من صفر'); return; }
+                    const applied = Math.min(s.debt, payAmount);
+                    cashBalance -= applied; s.debt -= applied;
+                    if (!s.payments) s.payments = [];
+                    s.payments.unshift({ amount: applied, date: getFormattedTodayDate() });
+                    logActivity('تسديد دين مورد', `تسديد مبلغ ${applied.toLocaleString()} د.ع إلى (${s.name})`, applied);
+                }
+            }
+            saveDataToStorage(); updateCashDisplay(); renderAccountsTab(type === 'customer' ? 'customers' : 'suppliers');
+            alert('تم تسجيل التسديد وتحديث الصندوق بنجاح!');
+        }
+
+        function openCashActionModal(type) {
+            let isDeposit = type === 'deposit';
+            document.getElementById('modal-body').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="color:${isDeposit?'#34c759':'#ff3b30'};">${isDeposit?'إيداع سيولة':'سحب كاش'}</h3><i class="fa-solid fa-xmark" onclick="closeModal()" style="cursor:pointer; font-size:20px;"></i></div><hr style="border:0; border-top:1px solid #e5e5ea;"><div class="input-group"><label>المبلغ (د.ع)</label><input type="number" id="cash-action-amount" class="input-field"></div><button type="button" class="btn-save" style="background:${isDeposit?'#34c759':'#ff3b30'};" onclick="executeCashAction('${type}')">تأكيد العملية</button>`;
             document.getElementById('app-modal').style.display = 'flex';
         }
 
-        function confirmCashAction(mode) {
-            const amount = parseFloat(document.getElementById('cash-action-amount')?.value) || 0;
-            if (amount <= 0) { alert('يرجى إدخال مبلغ صحيح.'); return; }
-            if (mode === 'deposit') {
-                cashBalance += amount;
-                logActivity('إيداع صندوق', 'إيداع سيولة نقدية في الصندوق', amount);
-            } else {
-                cashBalance -= amount;
-                logActivity('سحب صندوق', 'سحب سيولة نقدية من الصندوق', amount);
-            }
-            saveDataToStorage();
-            updateCashDisplay();
-            closeModal();
+        function executeCashAction(type) {
+            const amount = parseFloat(document.getElementById('cash-action-amount').value) || 0;
+            if (amount > 0) {
+                if (type === 'deposit') { cashBalance += amount; logActivity('إيداع كاش', `تم إيداع سيولة نقدية للصندوق`, amount); }
+                else { cashBalance -= amount; logActivity('سحب كاش', `تم سحب سيولة نقدية من الصندوق`, amount); }
+                updateCashDisplay(); saveDataToStorage(); closeModal();
+            } else alert('أدخل مبلغاً صحيحاً');
         }
 
         function updateSmartDashboard() {
             let todayStr = getLocalDateString();
-            let yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
-            let yesterdayStr = getLocalDateString(yesterday);
+            let yesterdayObj = new Date(); yesterdayObj.setDate(yesterdayObj.getDate() - 1);
+            let yesterdayStr = getLocalDateString(yesterdayObj);
 
             let todaySales = invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return' && i.date.startsWith(todayStr)).reduce((s, i) => s + i.amount, 0);
             let yesterdaySales = invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return' && i.date.startsWith(yesterdayStr)).reduce((s, i) => s + i.amount, 0);
-            let lowStockCount = inventory.filter(i => i.qty <= 5).length;
 
             document.getElementById('today-sales-display').innerText = todaySales.toLocaleString() + ' د.ع';
-            document.getElementById('low-stock-count-display').innerText = lowStockCount + ' مواد';
-
-            let badge = document.getElementById('sales-growth-badge');
+            let growthBadge = document.getElementById('sales-growth-badge');
             if (yesterdaySales > 0) {
-                let pct = (((todaySales - yesterdaySales) / yesterdaySales) * 100).toFixed(1);
-                badge.innerHTML = pct >= 0 ? `<span style="color:#a7f3d0;">▲ ارتفاع ${pct}% عن أمس</span>` : `<span style="color:#fecaca;">▼ انخفاض ${Math.abs(pct)}% عن أمس</span>`;
-            } else {
-                badge.innerText = 'لا توجد مبيعات كافية لأمس للمقارنة';
-            }
+                let diffPct = (((todaySales - yesterdaySales) / yesterdaySales) * 100).toFixed(1);
+                growthBadge.innerHTML = diffPct >= 0 ? `▲ نمو ${diffPct}% مقارنة بأمس` : `▼ انخفاض ${Math.abs(diffPct)}% مقارنة بأمس`;
+            } else growthBadge.innerHTML = `مبيعات أمس: ${yesterdaySales.toLocaleString()} د.ع`;
+
+            let lowCount = inventory.filter(i => i.qty <= 5).length;
+            document.getElementById('low-stock-count-display').innerText = lowCount + ' مواد';
         }
 
         function renderWeeklyChart() {
             const canvas = document.getElementById('weeklySalesChart');
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
-            let labels = [], dataValues = [];
+            let labels = [], dataPoints = [];
             for (let i = 6; i >= 0; i--) {
                 let d = new Date(); d.setDate(d.getDate() - i);
                 let dStr = getLocalDateString(d);
                 labels.push(dStr.substring(5));
-                dataValues.push(invoicesList.filter(inv => inv.type === 'sales' && inv.payType !== 'return' && inv.date.startsWith(dStr)).reduce((s, inv) => s + inv.amount, 0));
+                dataPoints.push(invoicesList.filter(inv => inv.type === 'sales' && inv.payType !== 'return' && inv.date.startsWith(dStr)).reduce((sum, inv) => sum + inv.amount, 0));
             }
             if (myWeeklyChart) myWeeklyChart.destroy();
             myWeeklyChart = new Chart(ctx, {
                 type: 'bar',
-                data: { labels, datasets: [{ label: 'المبيعات اليومية (د.ع)', data: dataValues, backgroundColor: 'rgba(175, 82, 222, 0.7)', borderColor: 'rgba(175, 82, 222, 1)', borderWidth: 1, borderRadius: 6 }] },
+                data: { labels, datasets: [{ label: 'المبيعات اليومية (د.ع)', data: dataPoints, backgroundColor: 'rgba(175, 82, 222, 0.75)', borderColor: '#af52de', borderWidth: 1, borderRadius: 6 }] },
                 options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
             });
         }
@@ -4601,66 +4327,87 @@
         function renderReportsTab(tab) {
             currentRepTab = tab;
             const list = document.getElementById('reports-list');
-            list.innerHTML = '';
             const filterDate = document.getElementById('report-date-filter').value;
+            list.innerHTML = '';
 
             if (tab === 'activities') {
-                let filteredActivities = filterDate ? activitiesLog.filter(a => a.date === filterDate) : activitiesLog;
-                if (filteredActivities.length === 0) list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد حركات مسجلة في هذا التاريخ</div>';
-                else filteredActivities.slice(0, 60).forEach(act => {
-                    list.innerHTML += `<div class="activity-item"><div class="item-info"><span class="item-name">${act.action} <span style="font-size:11px; color:#007aff;">(${act.user || 'النظام'})</span></span><span class="item-details">${act.details}</span></div><div style="text-align:left;"><span style="font-weight:bold; color:#1c1c1e; font-size:12px;">${act.fullDate}</span>${act.amount > 0 ? `<div style="font-size:12px; color:#34c759; font-weight:bold;">${act.amount.toLocaleString()} د.ع</div>` : ''}</div></div>`;
+                let logs = filterDate ? activitiesLog.filter(a => a.date === filterDate) : activitiesLog;
+                if (logs.length === 0) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد حركات مسجلة في هذا التاريخ</div>'; return; }
+                logs.forEach(a => {
+                    list.innerHTML += `<div class="activity-item"><div class="item-info"><span class="item-name">[${a.action}] - ${a.user}</span><span class="item-details">${a.details}</span></div><div style="text-align:left;"><div style="font-size:11px; color:#8e8e93;">${a.fullDate}</div>${a.amount > 0 ? `<div style="font-weight:bold; color:#007aff; font-size:13px;">${a.amount.toLocaleString()} د.ع</div>` : ''}</div></div>`;
                 });
             } else if (tab === 'sales') {
-                let filteredSales = invoicesList.filter(i => i.type === 'sales');
-                if (filterDate) filteredSales = filteredSales.filter(i => i.date.startsWith(filterDate));
-                if (filteredSales.length === 0) list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد مبيعات مسجلة في هذا التاريخ</div>';
-                else filteredSales.slice(0, 60).forEach(inv => {
-                    list.innerHTML += `<div class="report-stat-card"><div class="item-info"><span class="item-name">فاتورة ${inv.id} (${inv.customerName || 'عام'})</span><span class="item-details">${inv.date}</span></div><span style="font-weight:bold; color:#007aff;">${inv.amount.toLocaleString()} د.ع</span></div>`;
+                let sales = invoicesList.filter(i => i.type === 'sales' && (!filterDate || i.date.startsWith(filterDate)));
+                if (sales.length === 0) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد مبيعات في هذا التاريخ</div>'; return; }
+                sales.forEach(inv => {
+                    list.innerHTML += `<div class="report-stat-card"><div><b>${inv.id}</b> <div class="item-details">${inv.date} | ${inv.cashier || 'المالك'}</div></div><div style="font-weight:bold; color:#007aff;">${inv.amount.toLocaleString()} د.ع</div></div>`;
                 });
             } else if (tab === 'top_items') {
-                let itemSalesMap = {};
-                let filteredInvs = invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return');
-                if (filterDate) filteredInvs = filteredInvs.filter(i => i.date.startsWith(filterDate));
-                filteredInvs.forEach(inv => {
-                    if (inv.items) inv.items.forEach(it => {
-                        if (!itemSalesMap[it.name]) itemSalesMap[it.name] = { qty: 0, total: 0 };
-                        itemSalesMap[it.name].qty += it.qty; itemSalesMap[it.name].total += it.total;
-                    });
+                let salesCount = {};
+                invoicesList.filter(i => i.type === 'sales' && i.payType !== 'return' && (!filterDate || i.date.startsWith(filterDate))).forEach(inv => {
+                    if (inv.items) inv.items.forEach(it => { salesCount[it.name] = (salesCount[it.name] || 0) + it.qty; });
                 });
-                let sorted = Object.entries(itemSalesMap).sort((a, b) => b[1].qty - a[1].qty);
-                if (sorted.length === 0) list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد مبيعات كافية لتحديد الأكثر مبيعاً</div>';
-                else sorted.slice(0, 20).forEach(([name, stats], i) => {
-                    list.innerHTML += `<div class="report-stat-card"><div class="item-info"><span class="item-name">#${i+1} ${name}</span><span class="item-details">الكمية: ${stats.qty} قطعة</span></div><span style="font-weight:bold; color:#34c759;">${stats.total.toLocaleString()} د.ع</span></div>`;
+                let sorted = Object.entries(salesCount).sort((a, b) => b[1] - a[1]);
+                if (sorted.length === 0) { list.innerHTML = '<div style="text-align:center; color:#8e8e93; padding:20px;">لا توجد بيانات بيع كافية</div>'; return; }
+                sorted.forEach(([name, count], index) => {
+                    list.innerHTML += `<div class="report-stat-card"><div><span class="badge badge-cash">#${index+1}</span> <b style="margin-right:6px;">${name}</b></div><div style="font-weight:bold; color:#ff9500;">مباع: ${count} قطعة</div></div>`;
                 });
             }
         }
 
-        function filterReportsByDate() { renderReportsTab(currentRepTab); }
-        function closeModal() { document.getElementById('app-modal').style.display = 'none'; }
+        function filterReportsByDate() {
+            renderFinancialReports(currentFinTab);
+            renderReportsTab(currentRepTab);
+        }
 
         function toggleContinuousCamera() {
             const readerDiv = document.getElementById('reader');
-            if (readerDiv.style.display === 'block') { stopCamera(); } else {
+            if (readerDiv.style.display === 'block') stopCamera();
+            else {
                 readerDiv.style.display = 'block';
                 if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
-                html5QrCode.start({ facingMode: "environment" }, { fps: 15, qrbox: { width: 230, height: 230 } }, (decodedText) => {
-                    let now = Date.now();
-                    if (decodedText === lastScannedCode && (now - lastScanTime) < 1500) return;
-                    lastScannedCode = decodedText; lastScanTime = now;
-                    const normalized = normalizeBarcode(decodedText);
-                    document.getElementById('barcode-input').value = normalized;
-                    autoFillFromBarcode();
-                    checkCartBarcodeDuplicateLive();
-                    playSuccessBeep();
-                }, () => {}).catch(err => { alert('تعذر فتح الكاميرا: ' + err); readerDiv.style.display = 'none'; });
+                html5QrCode.start(
+                    { facingMode: "environment" },
+                    { fps: 15, qrbox: { width: 240, height: 240 } },
+                    (decodedText) => {
+                        const code = normalizeBarcode(decodedText);
+                        const now = Date.now();
+                        if (code === lastScannedCode && (now - lastScanTime) < 1200) return;
+                        lastScannedCode = code; lastScanTime = now;
+
+                        document.getElementById('barcode-input').value = code;
+                        autoFillFromBarcode();
+                        checkCartBarcodeDuplicateLive();
+                        playSuccessBeep();
+
+                        const item = fastFindByBarcode(code);
+                        if (item && currentMode === 'sales' && currentPayType !== 'return') {
+                            if (item.qty <= 0) { alert(`عفواً، مادة (${item.name}) نفدت من المخزن!`); playWarningBeep(); return; }
+                            let existingCartItem = currentCart.find(i => normalizeBarcode(i.barcode) === code && i.priceLocked);
+                            if (existingCartItem) { existingCartItem.qty += 1; existingCartItem.total = existingCartItem.qty * existingCartItem.price; }
+                            else currentCart.push({ seq: currentCart.length + 1, barcode: code, name: item.name, qty: 1, cost: item.cost, sell: item.sell, price: item.sell, total: item.sell, priceLocked: true });
+                            renderCartTable();
+                        }
+                    },
+                    () => {}
+                ).catch(err => { alert('تعذر فتح كاميرا الهاتف: ' + err); readerDiv.style.display = 'none'; });
             }
         }
 
         function stopCamera() {
+            const readerDiv = document.getElementById('reader');
             if (html5QrCode && html5QrCode.isScanning) {
-                html5QrCode.stop().then(() => { document.getElementById('reader').style.display = 'none'; }).catch(() => {});
-            } else { document.getElementById('reader').style.display = 'none'; }
+                html5QrCode.stop().then(() => { if (readerDiv) readerDiv.style.display = 'none'; }).catch(() => {});
+            } else if (readerDiv) readerDiv.style.display = 'none';
         }
+
+        function closeModal() {
+            document.getElementById('app-modal').style.display = 'none';
+        }
+
+        window.onclick = function(e) {
+            if (e.target === document.getElementById('app-modal')) closeModal();
+        };
     </script>
 </body>
 </html>
